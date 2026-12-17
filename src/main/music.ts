@@ -1,5 +1,5 @@
 // Typed YouTube Music operations on top of the bridge: pages, search, radio, library and edits.
-import { YTMusic } from "./ytm.js";
+import type { YTEngine } from "../core/engine.js";
 import { parseBrowse, parseContinuation, parseNext, parseSearch, parseSuggestions, parseLyricsBrowse, NextInfo } from "../core/parse.js";
 import type { Item, Lyrics, Page, Track } from "../core/types.js";
 import { fetchSyncedLyrics, toLyrics } from "../core/lyrics.js";
@@ -20,7 +20,7 @@ export class Music {
   likedIds = new Set<string>();
   private playlistsCache: Item[] | null = null;
 
-  constructor(readonly yt: YTMusic) {}
+  constructor(readonly yt: YTEngine) {}
 
   get signedIn() {
     return this.yt.account.signedIn;

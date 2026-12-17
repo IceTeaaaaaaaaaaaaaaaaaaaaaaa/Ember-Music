@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain, shell, nativeTheme, globalShortcut, Tray, Menu, net, screen, clipboard } from "electron";
+import { app, BrowserWindow, ipcMain, shell, nativeTheme, globalShortcut, Tray, Menu, net, screen, clipboard, Notification, nativeImage } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { YTMusic, appUserAgentFix } from "./ytm.js";
 import { Music } from "./music.js";
 import { Player } from "./player.js";
+import { Stats } from "./stats.js";
 import { loadConfig, saveConfig, publicConfig, Config } from "./config.js";
 import { DiscordPresence } from "./discord.js";
 import { startMcp, McpHandle } from "./mcp.js";
@@ -56,6 +57,7 @@ const yt = new YTMusic((a) => {
   if (a.signedIn) void music.loadLikedIds();
 });
 const music = new Music(yt);
+const stats = new Stats();
 const discord = new DiscordPresence((s) => broadcast("discord", s));
 const updater = new Updater((u) => broadcast("update", u), releasesUrl());
 
@@ -72,8 +74,22 @@ const player = new Player(
   (t) => {
     lastTrackStart = Date.now();
     updateTray(t);
+    if (t) void notifyTrack(t);
   },
 );
+player.onListen = (t, secs, session) => stats.add(t, secs, session);
+
+/** A quiet desktop notification for the new song, only while Ember is in the background. */
+async function notifyTrack(t: Track) {
+  if (!config.notifications || !Notification.isSupported() || win?.isFocused()) return;
+  const data = t.thumb ? await artData(t.thumb).catch(() => "") : "";
+  new Notification({ title: t.title, body: t.artists.map((a) => a.name).join(", "), silent: true, ...(data ? { icon: nativeImage.createFromDataURL(data) } : {}) }).show();
+}
+
+function applyLoginItem() {
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: config.openAtLogin, args: ["--hidden"] });
+}
 
 // ---------- presence, taskbar, tray ----------
 
@@ -361,6 +377,9 @@ const api: Record<string, Fn> = {
   move: (a: number, b: number) => player.move(a, b),
   clearUpcoming: () => player.clearUpcoming(),
   toggleLike: () => player.toggleLike(),
+  sleep: (v: number | "end") => player.setSleep(v),
+  stats: (days?: number) => stats.summary(days ?? 30),
+  clearStats: () => stats.clear(),
   vocal: (on: boolean) => {
     config.karaoke.vocalReducer = on;
     saveConfig(config);
@@ -376,6 +395,8 @@ const api: Record<string, Fn> = {
     saveConfig(config);
     if (patch.discord) discord.configure(config.discord.enabled, config.discord.clientId);
     if (patch.mediaKeys !== undefined) registerMediaKeys();
+    if (patch.eq) void yt.setEq(config.eq.gains);
+    if (patch.openAtLogin !== undefined) applyLoginItem();
     if (patch.mcp && (before.mcp.enabled !== config.mcp.enabled || before.mcp.port !== config.mcp.port)) void restartMcp().then(() => broadcast("mcp", mcpInfo()));
     if (patch.appearance && win && process.platform !== "darwin") {
       const f = frame();
@@ -422,6 +443,7 @@ app.on("before-quit", () => {
   config.session = player.saved();
   config.volume = player.state.volume;
   saveConfig(config, true);
+  stats.flush();
 });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => {
@@ -434,6 +456,7 @@ app.whenReady().then(async () => {
   createMain();
   createTray();
   registerMediaKeys();
+  applyLoginItem();
   player.restore(config.session, config.volume, { shuffle: config.shuffle, repeat: config.repeat, autoplay: config.autoplay });
   player.state.vocalReducer = false;
   player.start();
@@ -442,6 +465,7 @@ app.whenReady().then(async () => {
   if (config.autoUpdate) updater.schedule(() => config.autoUpdate);
   try {
     await yt.ready();
+    void yt.setEq(config.eq.gains);
     await player.cueRestored();
   } catch (e) {
     broadcast("toast", { kind: "error", text: `Couldn't reach YouTube Music: ${e instanceof Error ? e.message : e}` });

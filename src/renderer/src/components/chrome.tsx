@@ -1,9 +1,9 @@
 // Top strip and sidebar.
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleUserRound, Clock3, Compass, Disc3, Heart, House, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings as Gear, Sun, UsersRound, ListMusic } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleUserRound, BarChart3, Clock3, Compass, Disc3, Heart, House, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings as Gear, Sun, UsersRound, ListMusic } from "lucide-react";
 import { appStore, back, forward, nav, openMenu, Route } from "../store";
 import { call } from "../api";
-import { Art, Logo } from "./bits";
+import { Art, Glide, Logo } from "./bits";
 import { modKey } from "../lib/hooks";
 import { itemMenu, newPlaylist, signIn } from "../actions";
 import { isLight } from "../lib/theme";
@@ -74,6 +74,7 @@ export function TopBar() {
 function NavRow({ icon, label, route, active, count, color }: { icon: React.ReactNode; label: string; route: Route; active: boolean; count?: number; color?: string }) {
   return (
     <button className={`nav-row ${active ? "active" : ""}`} onClick={() => nav(route)} style={color ? ({ "--ic": color } as React.CSSProperties) : undefined}>
+      {active && <Glide id="nav" />}
       <span className="nav-ic">{icon}</span>
       <span className="nav-label">{label}</span>
       {count !== undefined && <span className="nav-count">{count}</span>}
@@ -99,6 +100,7 @@ export function Sidebar() {
         <NavRow icon={<Disc3 size={16} strokeWidth={1.75} />} label="Albums" route={{ name: "library", tab: "albums" }} active={is("library", "albums")} />
         <NavRow icon={<UsersRound size={16} strokeWidth={1.75} />} label="Artists" route={{ name: "library", tab: "artists" }} active={is("library", "artists")} />
         <NavRow icon={<Clock3 size={16} strokeWidth={1.75} />} label="History" route={{ name: "history" }} active={r.name === "history"} />
+        <NavRow icon={<BarChart3 size={16} strokeWidth={1.75} />} label="Stats" route={{ name: "stats" }} active={r.name === "stats"} />
         <div className="side-label with-action">
           <span>Playlists</span>
           {signedIn && (
@@ -123,6 +125,7 @@ export function Sidebar() {
               onContextMenu={(e) => openMenu(e, itemMenu(p))}
               title={p.title}
             >
+              {r.name === "browse" && (r as { id: string }).id === p.id && <Glide id="nav" />}
               <Art src={p.thumb} size={24} />
               <span className="nav-label">{p.title}</span>
             </button>

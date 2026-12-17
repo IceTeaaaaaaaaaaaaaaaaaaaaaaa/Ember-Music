@@ -5,7 +5,8 @@ import { call, errText } from "../api";
 import { appStore, nav, openMenu, replaceRoute, Route, toast } from "../store";
 import { useAsync } from "../lib/hooks";
 import { isTrack, itemMenu, newPlaylist, playItem, playlistOwnerMenu, playTracks, refreshLibrary, signIn, shareUrl } from "../actions";
-import { Art, Empty, Logo, Spinner } from "../components/bits";
+import { Art, Empty, Glide, Logo, Spinner } from "../components/bits";
+import { StatsPage } from "./stats";
 import { Card, ItemRow, Links, ShelfView, Skeleton, TrackList } from "../components/items";
 
 function ErrorState({ error, retry }: { error: string; retry: () => void }) {
@@ -57,6 +58,7 @@ export function HomePage() {
         <div className="chips">
           {data.chips.slice(0, 12).map((c) => (
             <button key={c.params} className={`chip ${chip === c.params ? "on" : ""}`} onClick={() => setChip(chip === c.params ? undefined : c.params)}>
+              {chip === c.params && <Glide id="chip" />}
               {c.title}
             </button>
           ))}
@@ -128,6 +130,7 @@ export function SearchPage({ q, filter }: { q: string; filter?: string }) {
       <div className="seg-pills">
         {FILTERS.map((f) => (
           <button key={f.label} className={`pill-tab ${filter === f.id ? "on" : ""}`} onClick={() => replaceRoute({ name: "search", q, filter: f.id })}>
+            {filter === f.id && <Glide id="search-tab" />}
             {f.label}
           </button>
         ))}
@@ -395,6 +398,7 @@ export function LibraryPage({ tab = "playlists" }: { tab?: (typeof LIB_TABS)[num
       <div className="seg-pills">
         {LIB_TABS.map((x) => (
           <button key={x.id} className={`pill-tab ${x.id === t.id ? "on" : ""}`} onClick={() => replaceRoute({ name: "library", tab: x.id })}>
+            {x.id === t.id && <Glide id="lib-tab" />}
             {x.label}
           </button>
         ))}
@@ -473,6 +477,8 @@ export function RoutePage({ r }: { r: Route }) {
       return <CollectionPage id="VLLM" />;
     case "history":
       return <HistoryPage />;
+    case "stats":
+      return <StatsPage />;
   }
 }
 

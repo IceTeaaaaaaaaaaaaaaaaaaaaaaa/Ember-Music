@@ -6,6 +6,8 @@
 import { app, BrowserWindow, session, Session } from "electron";
 import type { Account } from "../core/types.js";
 import { parseAccount } from "../core/parse.js";
+import { HELPER } from "../core/helper.js";
+import type { RawState, YTEngine } from "../core/engine.js";
 
 export const ORIGIN = "https://music.youtube.com";
 const PARTITION = "persist:ytmusic";
@@ -21,157 +23,9 @@ const HIDE_CHROMIUM = "try { delete Object.getPrototypeOf(navigator).userAgentDa
 
 const CHROME_UA = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome?.split(".")[0] ?? "140"}.0.0.0 Safari/537.36`;
 
-/** Runs in the YT Music page (main world). Installs window.__ember with API, player and audio helpers. */
-const HELPER = String.raw`(() => {
-  if (window.__ember && window.__ember.ver === 3) return true;
-  const E = (window.__ember = { ver: 3 });
-  try {
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
-  } catch (e) {}
-  E.auth = async () => {
-    const m = document.cookie.match(/(?:^|;\s*)(?:__Secure-3PAPISID|SAPISID)=([^;]+)/);
-    if (!m) return {};
-    const ts = Math.floor(Date.now() / 1000);
-    const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(ts + " " + m[1] + " " + location.origin));
-    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    return { authorization: "SAPISIDHASH " + ts + "_" + hex, "x-goog-authuser": "0", "x-origin": location.origin };
-  };
-  E.api = async (ep, body, qs) => {
-    const ctx = JSON.parse(JSON.stringify(ytcfg.get("INNERTUBE_CONTEXT")));
-    ctx.client.hl = "en";
-    const headers = Object.assign(
-      {
-        "content-type": "application/json",
-        "x-youtube-client-name": String(ytcfg.get("INNERTUBE_CONTEXT_CLIENT_NAME") || 67),
-        "x-youtube-client-version": ytcfg.get("INNERTUBE_CLIENT_VERSION"),
-        "x-goog-visitor-id": ytcfg.get("VISITOR_DATA") || "",
-      },
-      await E.auth(),
-    );
-    const r = await fetch("/youtubei/v1/" + ep + "?prettyPrint=false" + (qs || ""), { method: "POST", headers, credentials: "include", body: JSON.stringify(Object.assign({ context: ctx }, body)) });
-    const t = await r.text();
-    if (!r.ok) throw new Error("YouTube Music answered " + r.status + ": " + t.slice(0, 160));
-    return t;
-  };
-  E.p = () => document.getElementById("movie_player");
-  E.v = () => document.querySelector("video");
-  // Web Audio graph: analyser for the visuals, and a center-channel canceller for karaoke.
-  E.audio = () => {
-    const v = E.v();
-    if (!v) return null;
-    if (E.a && E.a.v === v) return E.a;
-    try {
-      const ctx = (E.ctx = E.ctx || new AudioContext());
-      const src = ctx.createMediaElementSource(v);
-      const dry = ctx.createGain();
-      const wet = ctx.createGain();
-      wet.gain.value = 0;
-      const split = ctx.createChannelSplitter(2);
-      const inv = ctx.createGain();
-      inv.gain.value = -1;
-      const side = ctx.createGain();
-      side.channelCount = 1;
-      side.channelCountMode = "explicit";
-      const low = ctx.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 140;
-      const sideHp = ctx.createBiquadFilter();
-      sideHp.type = "highpass";
-      sideHp.frequency.value = 140;
-      src.connect(dry);
-      src.connect(split);
-      split.connect(side, 0);
-      split.connect(inv, 1);
-      inv.connect(side);
-      side.connect(sideHp);
-      sideHp.connect(wet);
-      src.connect(low);
-      low.connect(wet);
-      const out = ctx.createGain();
-      dry.connect(out);
-      wet.connect(out);
-      const an = ctx.createAnalyser();
-      an.fftSize = 256;
-      an.smoothingTimeConstant = 0.78;
-      out.connect(an);
-      an.connect(ctx.destination);
-      E.a = { v, ctx, dry, wet, an, buf: new Uint8Array(an.frequencyBinCount) };
-      if (E.karaoke) E.setKaraoke(true);
-      return E.a;
-    } catch (e) {
-      return null;
-    }
-  };
-  E.setKaraoke = (on) => {
-    E.karaoke = !!on;
-    const a = E.audio();
-    if (!a) return false;
-    const t = a.ctx.currentTime;
-    a.dry.gain.setTargetAtTime(on ? 0 : 1, t, 0.08);
-    a.wet.gain.setTargetAtTime(on ? 1.35 : 0, t, 0.08);
-    return true;
-  };
-  E.levels = () => {
-    const a = E.audio();
-    if (!a) return null;
-    if (a.ctx.state === "suspended") a.ctx.resume();
-    a.an.getByteFrequencyData(a.buf);
-    const out = [];
-    const n = a.buf.length;
-    // 24 log-spaced bands
-    for (let i = 0; i < 24; i++) {
-      const lo = Math.floor(Math.pow(n, i / 24)), hi = Math.max(lo + 1, Math.floor(Math.pow(n, (i + 1) / 24)));
-      let s = 0;
-      for (let j = lo; j < hi && j < n; j++) s += a.buf[j];
-      out.push(Math.round(s / (hi - lo)));
-    }
-    return out;
-  };
-  E.state = () => {
-    const p = E.p();
-    if (!p || !p.getPlayerState) return null;
-    const v = E.v();
-    const d = (p.getVideoData && p.getVideoData()) || {};
-    // "Are you still listening?" and similar prompts pause playback; confirm them.
-    const ask = document.querySelector("ytmusic-you-there-renderer button, tp-yt-paper-dialog ytmusic-you-there-renderer #button");
-    if (ask) ask.click();
-    const skip = document.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button");
-    if (skip) skip.click();
-    let ps = "";
-    try { ps = (p.getPlayerResponse && p.getPlayerResponse() && p.getPlayerResponse().playabilityStatus.status) || ""; } catch (e) {}
-    return {
-      s: p.getPlayerState(),
-      t: v ? v.currentTime : p.getCurrentTime(),
-      d: p.getDuration(),
-      id: d.video_id || "",
-      ad: p.classList.contains("ad-showing") || p.classList.contains("ad-interrupting"),
-      paused: v ? v.paused : true,
-      ps,
-    };
-  };
-  E.load = (id, start, play) => {
-    const p = E.p();
-    if (!p) return false;
-    if (play) p.loadVideoById({ videoId: id, startSeconds: start || 0 });
-    else p.cueVideoById({ videoId: id, startSeconds: start || 0 });
-    E.audio();
-    return true;
-  };
-  return true;
-})()`;
+export type { RawState } from "../core/engine.js";
 
-export interface RawState {
-  s: number;
-  t: number;
-  d: number;
-  id: string;
-  ad: boolean;
-  paused: boolean;
-  ps: string;
-}
-
-export class YTMusic {
+export class YTMusic implements YTEngine {
   ses!: Session;
   win: BrowserWindow | null = null;
   private readyPromise: Promise<void> | null = null;
@@ -341,6 +195,13 @@ export class YTMusic {
   setVolume(v: number, muted: boolean) {
     const vol = Math.round(Math.max(0, Math.min(1, v)) * 100);
     return this.exec(`(() => { const p = window.__ember && window.__ember.p(); if (!p) return; p.setVolume(${vol}); ${muted ? "p.mute()" : "p.unMute()"}; })()`).catch(() => {});
+  }
+  setEq(gains: number[]) {
+    return this.exec<boolean>(`(window.__ember && window.__ember.setEq) ? window.__ember.setEq(${JSON.stringify(gains.map((g) => Number(g) || 0))}) : false`).catch(() => false);
+  }
+  /** Ramp the output to `to` (0..1) over `secs`; the sleep timer fades out with it. */
+  fade(to: number, secs: number) {
+    return this.exec<boolean>(`(window.__ember && window.__ember.fade) ? window.__ember.fade(${Number(to)}, ${Number(secs)}) : false`).catch(() => false);
   }
   setKaraoke(on: boolean) {
     return this.exec<boolean>(`window.__ember ? window.__ember.setKaraoke(${on}) : false`).catch(() => false);

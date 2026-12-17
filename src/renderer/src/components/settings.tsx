@@ -1,19 +1,23 @@
 // Settings window: account, playback, appearance, integrations, updates.
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleUserRound, Copy, Download, Palette, Plug, SlidersHorizontal, X, RefreshCw, Moon, Sun, Monitor, Plus } from "lucide-react";
+import { CircleUserRound, Copy, Download, Palette, Plug, SlidersHorizontal, X, RefreshCw, Moon, Sun, Monitor, Plus, SlidersVertical, Keyboard } from "lucide-react";
 import { call } from "../api";
 import { appStore, toast, PublicConfig } from "../store";
 import { ACCENTS, accentColor, isLight } from "../lib/theme";
 import { signIn, refreshLibrary } from "../actions";
-import { Art, Switch, spring, Logo } from "./bits";
+import { EQ_BANDS, EQ_PRESETS } from "../lib/features";
+import { modKey } from "../lib/hooks";
+import { Art, Glide, Switch, spring, Logo } from "./bits";
 
 const TABS = [
   { id: "account", label: "Account", icon: <CircleUserRound size={20} strokeWidth={1.6} /> },
   { id: "playback", label: "Playback", icon: <SlidersHorizontal size={20} strokeWidth={1.6} /> },
+  { id: "sound", label: "Sound", icon: <SlidersVertical size={20} strokeWidth={1.6} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={20} strokeWidth={1.6} /> },
   { id: "integrations", label: "Integrations", icon: <Plug size={20} strokeWidth={1.6} /> },
   { id: "updates", label: "Updates", icon: <Download size={20} strokeWidth={1.6} /> },
+  { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={20} strokeWidth={1.6} /> },
 ];
 
 const set = (patch: Partial<PublicConfig>) => void call("setConfig", patch);
@@ -31,10 +35,12 @@ function Row({ title, text, children }: { title: string; text?: React.ReactNode;
 }
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+  const gid = useId();
   return (
     <div className="seg">
       {options.map((o) => (
         <button key={o.id} className={value === o.id ? "on" : ""} onClick={() => onChange(o.id)}>
+          {value === o.id && <Glide id={"seg" + gid} />}
           {o.label}
         </button>
       ))}
@@ -67,6 +73,7 @@ function SettingsBody({ tab }: { tab: string }) {
           <div className="settings-tabs">
             {TABS.map((t) => (
               <button key={t.id} className={`settings-tab ${tab === t.id ? "on" : ""}`} onClick={() => appStore.set({ settings: t.id })}>
+                {tab === t.id && <Glide id="set-tab" />}
                 {t.icon}
                 <span>{t.label}</span>
               </button>
@@ -76,7 +83,9 @@ function SettingsBody({ tab }: { tab: string }) {
         <section className="sheet-body">
           {tab === "account" && <AccountTab />}
           {tab === "playback" && <PlaybackTab cfg={cfg} />}
+          {tab === "sound" && <SoundTab cfg={cfg} />}
           {tab === "appearance" && <AppearanceTab cfg={cfg} />}
+          {tab === "shortcuts" && <ShortcutsTab />}
           {tab === "integrations" && <IntegrationsTab cfg={cfg} />}
           {tab === "updates" && <UpdatesTab cfg={cfg} />}
         </section>
@@ -134,6 +143,12 @@ function PlaybackTab({ cfg }: { cfg: PublicConfig }) {
       </Row>
       <Row title="Keep playing when the window is closed" text="Closing the window hides Ember in the tray. Quit from the tray icon.">
         <Switch on={cfg.trayOnClose} onChange={(v) => set({ trayOnClose: v })} />
+      </Row>
+      <Row title="Song notifications" text="Show the new song in a Windows notification while Ember is in the background.">
+        <Switch on={cfg.notifications} onChange={(v) => set({ notifications: v })} />
+      </Row>
+      <Row title="Start with Windows" text="Open Ember Music in the tray when you sign in to Windows (installed app only).">
+        <Switch on={cfg.openAtLogin} onChange={(v) => set({ openAtLogin: v })} />
       </Row>
       <Row title="Karaoke text size">
         <Seg
@@ -199,6 +214,87 @@ function AppearanceTab({ cfg }: { cfg: PublicConfig }) {
         </Row>
       </div>
     </>
+  );
+}
+
+function SoundTab({ cfg }: { cfg: PublicConfig }) {
+  const eq = cfg.eq;
+  const setEq = (preset: string, gains: number[]) => set({ eq: { preset, gains } });
+  return (
+    <>
+      <div className="set-card">
+        <h5>Equalizer</h5>
+        <p>Shape the sound with a preset, or drag the bands. Applies to everything Ember plays.</p>
+        <div className="seg-pills eq-presets">
+          {EQ_PRESETS.map((p) => (
+            <button key={p.id} className={`pill-tab ${eq.preset === p.id ? "on" : ""}`} onClick={() => setEq(p.id, p.gains)}>
+              {eq.preset === p.id && <Glide id="eq-preset" />}
+              {p.name}
+            </button>
+          ))}
+          {eq.preset === "custom" && (
+            <button className="pill-tab on">
+              <Glide id="eq-preset" />
+              Custom
+            </button>
+          )}
+        </div>
+        <div className="eq">
+          {EQ_BANDS.map((band, i) => {
+            const g = eq.gains[i] ?? 0;
+            return (
+              <label key={band} className="eq-band">
+                <span className="eq-db">{g > 0 ? "+" + g : g} dB</span>
+                <input
+                  type="range"
+                  min={-12}
+                  max={12}
+                  step={1}
+                  value={g}
+                  aria-label={`${band} Hz`}
+                  style={{ ["--v" as string]: `${((g + 12) / 24) * 100}%` }}
+                  onChange={(e) => {
+                    const gains = [...eq.gains];
+                    gains[i] = Number(e.target.value);
+                    const match = EQ_PRESETS.find((p) => p.gains.every((x, j) => x === gains[j]));
+                    setEq(match ? match.id : "custom", gains);
+                  }}
+                />
+                <span className="eq-hz">{band}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ShortcutsTab() {
+  const m = modKey();
+  const rows: [string, string][] = [
+    ["Space", "Play / pause"],
+    [`${m} →  /  ${m} ←`, "Next / previous song"],
+    ["→  /  ←", "Skip 10 seconds forward / back"],
+    [`${m} ↑  /  ${m} ↓`, "Volume up / down"],
+    [`${m} L`, "Like the current song"],
+    [`${m} K  or  ${m} F`, "Search and commands"],
+    [`${m} ⇧ N`, "Now Playing"],
+    [`${m} ⇧ M`, "Mini player"],
+    [`${m} ,`, "Settings"],
+    ["Alt ←  /  Alt →", "Back / forward"],
+    ["Esc", "Close the current view"],
+    ["Media keys", "Play, pause, next and previous, even in the background"],
+  ];
+  return (
+    <div className="set-card keys">
+      {rows.map(([k, what]) => (
+        <div className="key-row" key={k}>
+          <span>{what}</span>
+          <kbd>{k}</kbd>
+        </div>
+      ))}
+    </div>
   );
 }
 

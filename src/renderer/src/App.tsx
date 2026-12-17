@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { X } from "lucide-react";
 import { call, on } from "./api";
 import { appStore, playerStore, timeStore, toast, back, forward, nav } from "./store";
 import { applyAppearance } from "./lib/theme";
 import { artColors } from "./lib/color";
 import { refreshLibrary } from "./actions";
-import { Backdrop, ContextMenu, Dialog, Toasts } from "./components/bits";
+import { Backdrop, ContextMenu, Dialog, Glide, Toasts } from "./components/bits";
 import { Sidebar, TopBar } from "./components/chrome";
 import { MiniPlayer, PlayerBar, QueueList } from "./components/player";
 import { LyricsView, NowPlaying } from "./components/nowplaying";
@@ -157,9 +157,11 @@ function SidePanel() {
             <div className="sp-head">
               <div className="sp-tabs">
                 <button className={`pill-tab ${panel === "queue" ? "on" : ""}`} onClick={() => appStore.set({ panel: "queue" })}>
+                  {panel === "queue" && <Glide id="sp-tab" />}
                   Up next
                 </button>
                 <button className={`pill-tab ${panel === "lyrics" ? "on" : ""}`} onClick={() => appStore.set({ panel: "lyrics" })}>
+                  {panel === "lyrics" && <Glide id="sp-tab" />}
                   Lyrics
                 </button>
               </div>
@@ -191,7 +193,9 @@ function Main() {
   return (
     <main className="content panel">
       <div className="content-scroll" ref={scroller}>
-        <RoutePage r={r} key={at + JSON.stringify(r)} />
+        <motion.div className="route" key={at + JSON.stringify(r)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}>
+          <RoutePage r={r} />
+        </motion.div>
       </div>
     </main>
   );
@@ -210,12 +214,18 @@ export function App() {
     if (appStore.get().account.signedIn) void refreshLibrary();
   }, []);
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Backdrop />
       <div className={`shell ${collapsed ? "collapsed" : ""}`}>
         <TopBar />
         <div className="workspace">
-          {!collapsed && <Sidebar />}
+          <AnimatePresence initial={false}>
+            {!collapsed && (
+              <motion.div className="sidebar-shell" initial={{ width: 0, marginRight: -10, opacity: 0 }} animate={{ width: 248, marginRight: 0, opacity: 1 }} exit={{ width: 0, marginRight: -10, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
+                <Sidebar />
+              </motion.div>
+            )}
+          </AnimatePresence>
           <Main />
           <SidePanel />
         </div>
@@ -227,7 +237,7 @@ export function App() {
       <Dialog />
       <ContextMenu />
       <Toasts />
-    </>
+    </MotionConfig>
   );
 }
 

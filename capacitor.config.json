@@ -1,0 +1,10 @@
+{
+  "appId": "com.iceteaaaa.embermusic",
+  "appName": "Ember Music",
+  "webDir": "out/mobile",
+  "android": {
+    "path": "mobile/android",
+    "backgroundColor": "#000000"
+  },
+  "server": { "androidScheme": "https" }
+}

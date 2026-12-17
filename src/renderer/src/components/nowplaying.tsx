@@ -7,7 +7,7 @@ import { call } from "../api";
 import { appStore, openMenu, playerStore, timeStore } from "../store";
 import { livePosition, useCurrent, useFrame, useLevels, useLyrics } from "../lib/hooks";
 import { itemMenu } from "../actions";
-import { Art, Spinner, Switch, Vinyl, spring } from "./bits";
+import { Art, Glide, Spinner, Switch, Vinyl, spring } from "./bits";
 import { Links } from "./items";
 import { LikeButton, Progress, QueueList, Transport, VolumeControl } from "./player";
 
@@ -263,9 +263,11 @@ function StageView() {
         <div className="np-source">{playerStore.get().source && <>Playing from <strong>{playerStore.get().source}</strong></>}</div>
         <div className="np-tabs">
           <button className={`pill-tab ${side === "lyrics" ? "on" : ""}`} onClick={() => setSide("lyrics")}>
+            {side === "lyrics" && <Glide id="np-tab" />}
             <MicVocal size={15} /> Lyrics
           </button>
           <button className={`pill-tab ${side === "queue" ? "on" : ""}`} onClick={() => setSide("queue")}>
+            {side === "queue" && <Glide id="np-tab" />}
             <ListMusic size={15} /> Up next
           </button>
           <button className="pill-tab accent" onClick={() => appStore.set({ karaoke: true })} title="Karaoke">

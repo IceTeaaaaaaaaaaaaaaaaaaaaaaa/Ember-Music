@@ -27,6 +27,11 @@ export interface Config {
   karaoke: { vocalReducer: boolean; fontScale: number };
   session?: SavedSession;
   sidebarCollapsed: boolean;
+  /** Equalizer: preset name and gains in dB for 60 Hz, 230 Hz, 910 Hz, 3.6 kHz and 14 kHz. */
+  eq: { preset: string; gains: number[] };
+  /** Show a desktop notification when the song changes while the window is in the background. */
+  notifications: boolean;
+  openAtLogin: boolean;
 }
 
 const DEFAULTS: Config = {
@@ -42,6 +47,9 @@ const DEFAULTS: Config = {
   mcp: { enabled: true, port: 39461, token: "" },
   karaoke: { vocalReducer: false, fontScale: 1 },
   sidebarCollapsed: false,
+  eq: { preset: "flat", gains: [0, 0, 0, 0, 0] },
+  notifications: false,
+  openAtLogin: false,
 };
 
 const file = () => path.join(app.getPath("userData"), "config.json");
@@ -60,6 +68,7 @@ export function loadConfig(): Config {
     discord: { ...DEFAULTS.discord, ...raw.discord },
     mcp: { ...DEFAULTS.mcp, ...raw.mcp },
     karaoke: { ...DEFAULTS.karaoke, ...raw.karaoke },
+    eq: { ...DEFAULTS.eq, ...raw.eq },
   };
   if (!c.mcp.token) c.mcp.token = crypto.randomBytes(12).toString("hex");
   return c;

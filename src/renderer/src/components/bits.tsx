@@ -5,6 +5,12 @@ import { Check, ChevronRight, CircleAlert, Info, Music2 } from "lucide-react";
 import { appStore, MenuItem } from "../store";
 
 export const spring = { type: "spring" as const, stiffness: 400, damping: 30 };
+export const glideSpring = { type: "spring" as const, stiffness: 520, damping: 40 };
+
+/** The selection highlight that slides between the items of one group (tabs, sidebar rows, segments). */
+export function Glide({ id }: { id: string }) {
+  return <motion.span layoutId={id} className="glide" transition={glideSpring} aria-hidden />;
+}
 
 const FLAME = "M12 2.2c.5 3.1-1.3 4.9-3 6.7C7.3 10.6 6 12.4 6 14.9 6 18.4 8.7 21 12 21s6-2.6 6-6.1c0-2.4-1.1-4.2-2.4-5.6-.2 1.6-.9 2.8-2.1 3.4.5-3.9-.6-7.4-1.5-9.5Z";
 const FLAME_INNER = "M12 21c-1.9 0-3.3-1.4-3.3-3.3 0-1.6 1-2.6 2-3.6.6-.6 1.1-1.3 1.3-2.2 1.6 1.2 3.3 3 3.3 5.8 0 1.9-1.4 3.3-3.3 3.3Z";
@@ -39,7 +45,7 @@ export function Art({ src, size, round, className = "", alt = "" }: { src?: stri
   const style = size ? { width: size, height: size } : undefined;
   return (
     <div className={`art ${round ? "round" : ""} ${className}`} style={style}>
-      {src && !failed ? <img src={src} alt={alt} loading="lazy" draggable={false} onError={() => setFailed(true)} /> : <Music2 size={size ? Math.max(14, size / 3) : 28} strokeWidth={1.5} />}
+      {src && !failed ? <img key={src} src={src} alt={alt} loading="lazy" draggable={false} onLoad={(e) => e.currentTarget.classList.add("loaded")} onError={() => setFailed(true)} /> : <Music2 size={size ? Math.max(14, size / 3) : 28} strokeWidth={1.5} />}
     </div>
   );
 }

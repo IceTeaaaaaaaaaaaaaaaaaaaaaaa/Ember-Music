@@ -1,6 +1,7 @@
 // The transport: player bar, progress, volume, the Up next panel and the mini player.
-import { useRef, useState } from "react";
-import { Heart, ListMusic, Maximize2, MicVocal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, X, GripVertical, Infinity as InfinityIcon, Expand, PictureInPicture2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Moon, ListPlus, Heart, ListMusic, Maximize2, MicVocal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume, Volume1, Volume2, VolumeX, X, GripVertical, Infinity as InfinityIcon, Expand, PictureInPicture2 } from "lucide-react";
 import { formatTime } from "../../../core/parse";
 import { call } from "../api";
 import { appStore, openMenu, playerStore, timeStore } from "../store";
@@ -8,6 +9,7 @@ import { livePosition, useCurrent, useFrame } from "../lib/hooks";
 import { itemMenu, setLiked, needSignIn } from "../actions";
 import { Art, Bars, Spinner, Switch, Vinyl } from "./bits";
 import { Links } from "./items";
+import { saveQueueAsPlaylist, sleepLabel, sleepMenu } from "../lib/features";
 
 export function Progress({ big }: { big?: boolean }) {
   const playing = timeStore.use((s) => s.playing);
@@ -85,7 +87,18 @@ export function Transport({ big }: { big?: boolean }) {
         <SkipBack size={sz} fill="currentColor" />
       </button>
       <button className="play-btn" disabled={!has} onClick={() => void call("toggle")} aria-label={playing ? "Pause" : "Play"}>
-        {buffering && playing ? <Spinner size={big ? 22 : 16} /> : playing ? <Pause size={big ? 24 : 18} fill="currentColor" /> : <Play size={big ? 24 : 18} fill="currentColor" className="nudge" />}
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={buffering && playing ? "wait" : playing ? "pause" : "play"}
+            className="play-ic"
+            initial={{ scale: 0.4, opacity: 0, rotate: -40 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            exit={{ scale: 0.4, opacity: 0, rotate: 40 }}
+            transition={{ type: "spring", stiffness: 600, damping: 32 }}
+          >
+            {buffering && playing ? <Spinner size={big ? 22 : 16} /> : playing ? <Pause size={big ? 24 : 18} fill="currentColor" /> : <Play size={big ? 24 : 18} fill="currentColor" className="nudge" />}
+          </motion.span>
+        </AnimatePresence>
       </button>
       <button className="icon-btn" disabled={!has} onClick={() => void call("next")} aria-label="Next" title="Next">
         <SkipForward size={sz} fill="currentColor" />
@@ -132,11 +145,24 @@ export function LikeButton({ size = 17 }: { size?: number }) {
   const t = useCurrent();
   const liked = playerStore.use((s) => s.liked);
   const inSet = appStore.use((s) => (t ? s.liked.has(t.id) : false));
+  const [pop, setPop] = useState(0);
   const on = liked || inSet;
   if (!t) return null;
   return (
-    <button className={`icon-btn like ${on ? "on" : ""}`} onClick={() => !needSignIn() && void setLiked(t.id, !on)} aria-label={on ? "Unlike" : "Like"} title={on ? "Liked" : "Like"}>
-      <Heart size={size} fill={on ? "currentColor" : "none"} />
+    <button
+      className={`icon-btn like ${on ? "on" : ""}`}
+      onClick={() => {
+        if (needSignIn()) return;
+        if (!on) setPop((n) => n + 1);
+        void setLiked(t.id, !on);
+      }}
+      aria-label={on ? "Unlike" : "Like"}
+      title={on ? "Liked" : "Like"}
+    >
+      <motion.span key={pop} className="like-ic" initial={false} animate={pop ? { scale: [0.5, 1.35, 0.92, 1] } : { scale: 1 }} transition={{ duration: 0.45, ease: "easeOut" }}>
+        <Heart size={size} fill={on ? "currentColor" : "none"} />
+      </motion.span>
+      {pop > 0 && on && <span className="like-burst" key={pop} aria-hidden />}
     </button>
   );
 }
@@ -161,12 +187,12 @@ export function PlayerBar() {
                 <Expand size={14} />
               </span>
             </button>
-            <div className="pb-meta" onContextMenu={(e) => openMenu(e, itemMenu(t))}>
+            <motion.div className="pb-meta" key={t.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onContextMenu={(e) => openMenu(e, itemMenu(t))}>
               <div className="pb-title" title={t.title}>
                 {ad ? "Advertisement" : t.title}
               </div>
               <div className="pb-artist">{error ? <span className="err">{error}</span> : <Links refs={t.artists} fallback={t.subtitle} />}</div>
-            </div>
+            </motion.div>
             <LikeButton />
           </>
         ) : (
@@ -178,6 +204,7 @@ export function PlayerBar() {
         <Progress />
       </div>
       <div className="pb-right">
+        <SleepButton />
         <button className={`icon-btn ${panel === "lyrics" ? "on" : ""}`} onClick={() => appStore.set({ panel: panel === "lyrics" ? null : "lyrics" })} aria-label="Lyrics" title="Lyrics">
           <MicVocal size={17} />
         </button>
@@ -190,6 +217,32 @@ export function PlayerBar() {
         </button>
       </div>
     </footer>
+  );
+}
+
+function SleepButton() {
+  const sleepAt = playerStore.use((s) => s.sleepAt);
+  const sleepEnd = playerStore.use((s) => s.sleepEnd);
+  const [, tick] = useState(0);
+  const on = !!sleepAt || sleepEnd;
+  useEffect(() => {
+    if (!sleepAt) return;
+    const id = setInterval(() => tick((n) => n + 1), 15000);
+    return () => clearInterval(id);
+  }, [sleepAt]);
+  return (
+    <button
+      className={`icon-btn sleep-btn ${on ? "on" : ""}`}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        openMenu({ clientX: r.left, clientY: r.top - 8 }, sleepMenu());
+      }}
+      aria-label="Sleep timer"
+      title={on ? `Sleep timer: ${sleepLabel(sleepAt, sleepEnd)}` : "Sleep timer"}
+    >
+      <Moon size={16} />
+      {on && <span className="sleep-left">{sleepEnd ? "end" : sleepLabel(sleepAt, false).replace(" min", "m")}</span>}
+    </button>
   );
 }
 
@@ -223,9 +276,14 @@ export function QueueList({ dense }: { dense?: boolean }) {
       <div className="q-label with-action">
         <span>{source ? `Next from ${source}` : "Up next"}</span>
         {upcoming.length > 0 && (
-          <button className="btn ghost xs" onClick={() => void call("clearUpcoming")}>
-            Clear
-          </button>
+          <span className="q-actions">
+            <button className="icon-btn xs" onClick={() => saveQueueAsPlaylist()} aria-label="Save queue as a playlist" title="Save queue as a playlist">
+              <ListPlus size={14} />
+            </button>
+            <button className="btn ghost xs" onClick={() => void call("clearUpcoming")}>
+              Clear
+            </button>
+          </span>
         )}
       </div>
       {upcoming.length === 0 && <p className="q-empty">Nothing queued. {autoplay ? "Similar songs will follow." : "Turn on autoplay to keep the music going."}</p>}

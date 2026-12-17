@@ -112,4 +112,7 @@ export interface PlayerState {
   source: string;
   ready: boolean;
   error: string;
+  /** Sleep timer: epoch ms when playback stops (0 = off), or stop when the current song ends. */
+  sleepAt: number;
+  sleepEnd: boolean;
 }

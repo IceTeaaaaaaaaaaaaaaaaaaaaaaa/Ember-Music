@@ -41,6 +41,8 @@ export const EMPTY_PLAYER: PlayerState = {
   source: "",
   ready: false,
   error: "",
+  sleepAt: 0,
+  sleepEnd: false,
 };
 
 export const playerStore = createStore<PlayerState>(EMPTY_PLAYER);
@@ -54,6 +56,7 @@ export type Route =
   | { name: "library"; tab?: "playlists" | "albums" | "artists" | "songs" }
   | { name: "liked" }
   | { name: "history" }
+  | { name: "stats" }
   | { name: "search"; q: string; filter?: string }
   | { name: "browse"; id: string; params?: string; title?: string };
 
@@ -87,6 +90,9 @@ export interface PublicConfig {
   mcp: { enabled: boolean; port: number; token: string };
   karaoke: { vocalReducer: boolean; fontScale: number };
   sidebarCollapsed: boolean;
+  eq: { preset: string; gains: number[] };
+  notifications: boolean;
+  openAtLogin: boolean;
 }
 
 export const appStore = createStore({

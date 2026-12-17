@@ -2,7 +2,7 @@
 // and MCP server all drive one player. The hidden YT Music page does the actual audio.
 import type { PlayerState, RepeatMode, Track } from "../core/types.js";
 import { Music } from "./music.js";
-import { YTMusic } from "./ytm.js";
+import type { YTEngine } from "../core/engine.js";
 
 const TICK_MS = 250;
 
@@ -32,7 +32,13 @@ export class Player {
     source: "",
     ready: false,
     error: "",
+    sleepAt: 0,
+    sleepEnd: false,
   };
+  /** Called with each second of real listening, for the stats page. */
+  onListen: ((t: Track, secs: number, session: number) => void) | null = null;
+  private lastTick = 0;
+  private fading = false;
   /** Queue order before shuffling, so turning shuffle off restores it. */
   private unshuffled: Track[] | null = null;
   private radioToken: string | undefined;
@@ -46,7 +52,7 @@ export class Player {
   private lastStructural = "";
 
   constructor(
-    private readonly yt: YTMusic,
+    private readonly yt: YTEngine,
     private readonly music: Music,
     private readonly emit: (full: boolean, s: PlayerState) => void,
     private readonly onTrackChange: (t: Track | null) => void,
@@ -97,7 +103,7 @@ export class Player {
 
   private push(full = false) {
     if (!full) {
-      const sig = `${this.state.index}|${this.state.queue.length}|${this.current?.id}|${this.state.playing}|${this.state.buffering}|${this.state.ad}|${this.state.shuffle}|${this.state.repeat}|${this.state.autoplay}|${this.state.volume}|${this.state.muted}|${this.state.liked}|${this.state.vocalReducer}|${this.state.error}|${this.state.ready}|${Math.round(this.state.duration)}`;
+      const sig = `${this.state.index}|${this.state.queue.length}|${this.current?.id}|${this.state.playing}|${this.state.buffering}|${this.state.ad}|${this.state.shuffle}|${this.state.repeat}|${this.state.autoplay}|${this.state.volume}|${this.state.muted}|${this.state.liked}|${this.state.vocalReducer}|${this.state.error}|${this.state.ready}|${Math.round(this.state.duration)}|${this.state.sleepAt}|${this.state.sleepEnd}`;
       full = sig !== this.lastStructural;
       this.lastStructural = sig;
     } else this.lastStructural = "";
@@ -223,9 +229,37 @@ export class Player {
     this.push(true);
   }
 
+  /** Sleep timer: minutes from now, "end" for the end of this song, or 0 to cancel. */
+  setSleep(v: number | "end") {
+    this.state.sleepEnd = v === "end";
+    this.state.sleepAt = typeof v === "number" && v > 0 ? Date.now() + v * 60000 : 0;
+    if (this.fading) {
+      this.fading = false;
+      void this.yt.fade(1, 0.3);
+    }
+    this.push(true);
+  }
+
+  private async sleepNow() {
+    this.state.sleepAt = 0;
+    this.state.sleepEnd = false;
+    this.fading = false;
+    await this.pause();
+    await this.yt.fade(1, 0.2);
+  }
+
   async next(auto = false) {
     const q = this.state.queue;
     if (!q.length) return;
+    if (auto && this.state.sleepEnd) {
+      // Sleep at the end of the song: stop here, with the next song ready.
+      if (this.state.index < q.length - 1) {
+        this.state.index++;
+        await this.loadCurrent(false);
+      }
+      await this.sleepNow();
+      return;
+    }
     if (auto && this.state.repeat === "one") {
       await this.seek(0);
       await this.yt.play();
@@ -447,6 +481,22 @@ export class Player {
       if (s.id === this.loadedId) {
         this.state.position = s.t || 0;
         if (s.d > 0) this.state.duration = s.d;
+      }
+      // Listening time for the stats page.
+      const now = Date.now();
+      if (s.s === 1 && s.id === this.loadedId && this.lastTick) this.onListen?.(cur, Math.min(2, (now - this.lastTick) / 1000), this.loadedAt);
+      this.lastTick = now;
+      // Sleep timer: fade out over the last 10 seconds, then pause.
+      if (this.state.sleepAt) {
+        const left = this.state.sleepAt - now;
+        if (left <= 0) {
+          await this.sleepNow();
+          return;
+        }
+        if (left <= 10000 && !this.fading && this.state.playing) {
+          this.fading = true;
+          void this.yt.fade(0, left / 1000);
+        }
       }
       // -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued
       this.state.buffering = s.s === 3 && this.wantPlaying;
