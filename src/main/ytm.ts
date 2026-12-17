@@ -10,6 +10,15 @@ import { parseAccount } from "../core/parse.js";
 export const ORIGIN = "https://music.youtube.com";
 const PARTITION = "persist:ytmusic";
 // A plain desktop Chrome user agent: Google refuses sign-in from agents that say "Electron".
+// Google refuses sign-in from embedded Chromium ("This browser or app may not be secure"); it accepts Firefox.
+// The sign-in window therefore looks like Firefox: its user agent, no Chrome client-hint headers and no
+// navigator.userAgentData. Everything else keeps the Chrome user agent.
+const FIREFOX_UA =
+  process.platform === "darwin"
+    ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0"
+    : "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+const HIDE_CHROMIUM = "try { delete Object.getPrototypeOf(navigator).userAgentData; } catch {}";
+
 const CHROME_UA = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome?.split(".")[0] ?? "140"}.0.0.0 Safari/537.36`;
 
 /** Runs in the YT Music page (main world). Installs window.__ember with API, player and audio helpers. */
@@ -262,6 +271,23 @@ export class YTMusic {
         backgroundColor: "#111113",
         webPreferences: { session: this.ses, sandbox: true, contextIsolation: true },
       }));
+      // Look like Firefox (see FIREFOX_UA).
+      w.webContents.setUserAgent(FIREFOX_UA);
+      const wcId = w.webContents.id;
+      this.ses.webRequest.onBeforeSendHeaders((details, cb) => {
+        if (details.webContentsId !== wcId) return cb({ requestHeaders: details.requestHeaders });
+        const headers: Record<string, string> = {};
+        for (const [k, v] of Object.entries(details.requestHeaders)) if (!/^sec-ch-ua/i.test(k)) headers[k] = v;
+        headers["User-Agent"] = FIREFOX_UA;
+        cb({ requestHeaders: headers });
+      });
+      try {
+        w.webContents.debugger.attach("1.3");
+        void w.webContents.debugger.sendCommand("Page.enable");
+        void w.webContents.debugger.sendCommand("Page.addScriptToEvaluateOnNewDocument", { source: HIDE_CHROMIUM, runImmediately: true });
+      } catch {
+        /* the user agent and headers alone usually suffice */
+      }
       const target =
         "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&passive=true&continue=" +
         encodeURIComponent("https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=" + encodeURIComponent(ORIGIN + "/"));
@@ -271,6 +297,7 @@ export class YTMusic {
         done = true;
         if (!w.isDestroyed()) w.close();
         this.signInWin = null;
+        this.ses.webRequest.onBeforeSendHeaders(null);
         await this.reload();
         resolve(await this.refreshAccount());
       };
