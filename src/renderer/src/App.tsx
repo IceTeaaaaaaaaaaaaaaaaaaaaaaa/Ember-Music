@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { call, on } from "./api";
 import { appStore, playerStore, timeStore, toast, back, forward, nav } from "./store";
 import { applyAppearance } from "./lib/theme";
+import { resolveScene } from "./lib/scenes";
+import { PanelRain } from "./components/raindrops";
 import { artColors } from "./lib/color";
 import { refreshLibrary } from "./actions";
 import { Backdrop, ContextMenu, Dialog, Glide, Toasts } from "./components/bits";
@@ -206,6 +208,7 @@ export function App() {
   useShortcuts();
   useSheen();
   const collapsed = appStore.use((s) => s.config?.sidebarCollapsed ?? false);
+  const rain = appStore.use((s) => resolveScene(s.config?.appearance.scene ?? "auto") === "rain");
   const platform = appStore.use((s) => s.platform);
   useEffect(() => {
     document.documentElement.classList.add(`platform-${platform}`);
@@ -231,6 +234,7 @@ export function App() {
         </div>
         <PlayerBar />
         <MobileNav />
+        {rain && <PanelRain />}
         <NowPlaying />
       </div>
       <CommandPalette />

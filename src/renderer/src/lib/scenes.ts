@@ -845,3 +845,17 @@ export const makeScene: Partial<Record<SceneId, () => Scene>> = {
   autumn,
   halloween,
 };
+
+/** Interface colors for themes that have their own look: the accent, and a dark hue the glass takes on. */
+export const SCENE_UI: Partial<Record<SceneId, { accent: string; tint: string }>> = {
+  embers: { accent: "#ff7a1a", tint: "34,12,4" },
+  aurora: { accent: "#3ee0a8", tint: "4,26,28" },
+  stars: { accent: "#8fa8ff", tint: "8,12,34" },
+  rain: { accent: "#6cb4ff", tint: "8,18,34" },
+  synthwave: { accent: "#ff4fc8", tint: "30,6,40" },
+  winter: { accent: "#8cc8ff", tint: "10,22,44" },
+  spring: { accent: "#ff8fbf", tint: "34,14,26" },
+  summer: { accent: "#ffb627", tint: "34,22,6" },
+  autumn: { accent: "#ff8a2a", tint: "36,16,6" },
+  halloween: { accent: "#ff7b00", tint: "26,8,40" },
+};

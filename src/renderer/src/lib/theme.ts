@@ -1,3 +1,4 @@
+import { resolveScene, SCENE_UI } from "./scenes";
 // Applies Appearance settings (light/dark, accent color) to the page.
 export type ThemeMode = "dark" | "light" | "system";
 
@@ -26,6 +27,8 @@ export interface Appearance {
   accent: string; // an ACCENTS id or a #rrggbb custom color
   artGlow: boolean;
   scene?: string;
+  /** Let the background theme recolor the interface. */
+  themeColors?: boolean;
   glow?: string;
 }
 
@@ -52,7 +55,11 @@ export function applyAppearance(a: Appearance): boolean {
   const light = isLight(a.theme);
   const root = document.documentElement;
   root.classList.toggle("light", light);
-  const base = rgb(accentColor(a.accent, light));
+  const ui = a.themeColors !== false ? SCENE_UI[resolveScene(a.scene ?? "auto")] : undefined;
+  root.classList.toggle("themed", !!ui);
+  if (ui) root.style.setProperty("--tint", ui.tint);
+  else root.style.removeProperty("--tint");
+  const base = rgb(ui ? ui.accent : accentColor(a.accent, light));
   const ink = luminance(base) > 0.4 ? mix(base, [0, 0, 0], 0.88) : [255, 255, 255];
   const vars: Record<string, string> = {
     "--accent": toHex(base),

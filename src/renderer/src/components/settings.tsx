@@ -211,6 +211,9 @@ function AppearanceTab({ cfg }: { cfg: PublicConfig }) {
       </div>
       <ScenePicker cfg={cfg} />
       <div className="set-card">
+        <Row title="Colors follow the theme" text="Themes like Winter or Synthwave recolor buttons, highlights and the glass. Turn off to keep your accent color.">
+          <Switch on={a.themeColors !== false} onChange={(v) => set({ appearance: { ...a, themeColors: v } })} />
+        </Row>
         <Row title="Glow strength" text="How bright the colored light behind the glass is.">
           <Seg value={a.glow ?? "strong"} options={GLOW_LEVELS.map((g) => ({ id: g.id, label: g.label }))} onChange={(v) => set({ appearance: { ...a, glow: v } })} />
         </Row>

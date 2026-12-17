@@ -11,7 +11,7 @@ import { AndroidYT, YTBridge } from "./bridge";
 
 type Cfg = PublicConfig & { session?: SavedSession };
 const DEFAULTS: Cfg = {
-  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong" },
+  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong", themeColors: true },
   volume: 1,
   shuffle: false,
   repeat: "off",

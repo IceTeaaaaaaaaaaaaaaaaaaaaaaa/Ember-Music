@@ -4511,3 +4511,59 @@ html.light .hh-big {
 html.light .backdrop.scene-contours ~ .shell .content.panel {
   background: rgba(255, 255, 255, 0.55);
 }
+
+/* ====================================================================
+   Theme colors: the glass takes on the theme's hue
+   ==================================================================== */
+html.themed:not(.light) {
+  --sel: rgba(var(--accent-rgb), 0.16);
+  --side: rgba(var(--tint), 0.5);
+  --panel: rgba(var(--tint), 0.55);
+  --panel-solid: rgba(var(--tint), 0.82);
+  --settings-bg: rgba(var(--tint), 0.86);
+}
+html.themed:not(.light) .content.panel {
+  background: rgba(var(--tint), 0.38);
+}
+html.themed:not(.light) .sidebar.panel,
+html.themed:not(.light) .side-panel.panel,
+html.themed:not(.light) .player-bar.panel {
+  background: rgba(var(--tint), 0.55);
+}
+html.themed:not(.light) .backdrop.scene-contours ~ .shell .content.panel {
+  background: rgba(var(--tint), 0.3);
+}
+html.themed:not(.light) .panel,
+html.themed:not(.light) .glass {
+  box-shadow:
+    inset 0 1px 0 rgba(var(--accent-rgb), 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.1),
+    0 24px 60px -12px rgba(0, 0, 0, 0.6),
+    0 6px 18px -6px rgba(0, 0, 0, 0.45);
+}
+html.themed:not(.light) .hh-ico,
+html.themed:not(.light) .hh-pill,
+html.themed:not(.light) .chip:not(.on) {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+html.themed:not(.light) .hh-act:hover .hh-ico,
+html.themed:not(.light) .hh-pill:hover {
+  background: rgba(var(--accent-rgb), 0.26);
+}
+html.themed:not(.light) .mobile-nav {
+  background: rgba(var(--tint), 0.7);
+}
+html.themed:not(.light) .np-head {
+  background: linear-gradient(rgba(var(--tint), 0.92) 70%, transparent);
+}
+
+/* raindrops on the glass, Rain theme */
+.panel-rain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}

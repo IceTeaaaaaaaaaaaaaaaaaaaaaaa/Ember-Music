@@ -15,6 +15,8 @@ export interface Appearance {
   scene: string;
   /** Glow strength: soft, normal, strong or max. */
   glow: string;
+  /** Let the background theme recolor the interface. */
+  themeColors: boolean;
 }
 
 export interface Config {
@@ -39,7 +41,7 @@ export interface Config {
 }
 
 const DEFAULTS: Config = {
-  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong" },
+  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong", themeColors: true },
   volume: 0.8,
   shuffle: false,
   repeat: "off",
