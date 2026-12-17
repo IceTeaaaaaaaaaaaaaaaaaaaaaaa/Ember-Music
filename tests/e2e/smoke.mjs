@@ -119,7 +119,7 @@ try {
   await shot("11-light");
   await win.keyboard.press("Control+,");
   await sleep(600);
-  await win.locator(".set-nav .nav-row", { hasText: "Integrations" }).click();
+  await win.locator(".settings-tab", { hasText: "Integrations" }).click();
   await sleep(600);
   await shot("12-settings");
   await win.keyboard.press("Escape");

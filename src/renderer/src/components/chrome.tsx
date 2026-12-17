@@ -1,5 +1,6 @@
 // Top strip and sidebar.
-import { ChevronLeft, ChevronRight, Clock3, Compass, Disc3, Heart, House, Library, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings2, Sun, UsersRound, ListMusic } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, CircleUserRound, Clock3, Compass, Disc3, Heart, House, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings as Gear, Sun, UsersRound, ListMusic } from "lucide-react";
 import { appStore, back, forward, nav, openMenu, Route } from "../store";
 import { call } from "../api";
 import { Art, Logo } from "./bits";
@@ -24,45 +25,45 @@ export function TopBar() {
   return (
     <div className={`topbar ${platform === "darwin" ? "mac" : ""}`}>
       <div className="tb-left">
-        <div className="brand">
-          <Logo size={20} />
-          <span>Ember Music</span>
+        <div className="brand-mark">
+          <Logo size={18} />
+          <b>Ember Music</b>
         </div>
         <button className="icon-btn" onClick={() => void call("setConfig", { sidebarCollapsed: !collapsed })} aria-label="Toggle sidebar" title="Toggle sidebar">
-          <PanelLeft size={17} />
+          <PanelLeft size={17} strokeWidth={1.75} />
         </button>
         <button className="icon-btn" disabled={!canBack} onClick={back} aria-label="Back" title="Back">
-          <ChevronLeft size={18} />
+          <ChevronLeft size={19} strokeWidth={1.75} />
         </button>
         <button className="icon-btn" disabled={!canFwd} onClick={forward} aria-label="Forward" title="Forward">
-          <ChevronRight size={18} />
+          <ChevronRight size={19} strokeWidth={1.75} />
         </button>
       </div>
       <button className="search-pill" onClick={() => appStore.set({ palette: true, paletteQuery: "" })}>
-        <Search size={15} />
+        <Search size={14} />
         <span>Search songs, albums, artists</span>
-        <kbd>{modKey()} K</kbd>
+        <span className="kbd">{modKey()} K</span>
       </button>
       <div className="tb-right">
-        <button className={`icon-btn outline ${panel === "lyrics" ? "on" : ""}`} onClick={() => appStore.set({ panel: panel === "lyrics" ? null : "lyrics" })} aria-label="Lyrics" title="Lyrics">
-          <MicVocal size={16} />
+        <button className={`icon-btn ${panel === "lyrics" ? "on" : ""}`} onClick={() => appStore.set({ panel: panel === "lyrics" ? null : "lyrics" })} aria-label="Lyrics" title="Lyrics">
+          <MicVocal size={17} strokeWidth={1.75} />
         </button>
-        <button className="icon-btn outline" onClick={() => void call("mini", true)} aria-label="Mini player" title="Mini player">
-          <PictureInPicture2 size={16} />
+        <button className="icon-btn" onClick={() => void call("mini", true)} aria-label="Mini player" title="Mini player">
+          <PictureInPicture2 size={17} strokeWidth={1.75} />
         </button>
-        <button className="icon-btn outline" onClick={setTheme} aria-label="Switch theme" title={light ? "Dark mode" : "Light mode"}>
-          {light ? <Moon size={16} /> : <Sun size={16} />}
+        <button className="icon-btn" onClick={setTheme} aria-label="Switch theme" title={light ? "Dark mode" : "Light mode"}>
+          {light ? <Moon size={17} strokeWidth={1.75} /> : <Sun size={17} strokeWidth={1.75} />}
         </button>
-        <button className="icon-btn outline" onClick={() => appStore.set({ settings: "account" })} aria-label="Settings" title="Settings">
-          <Settings2 size={16} />
+        <button className="icon-btn" onClick={() => appStore.set({ settings: "account" })} aria-label="Settings" title="Settings">
+          <Gear size={17} strokeWidth={1.75} />
         </button>
         {account.signedIn ? (
           <button className="avatar-btn" onClick={() => appStore.set({ settings: "account" })} title={account.name}>
             <Art src={account.photo} size={26} round />
           </button>
         ) : (
-          <button className="btn ghost sm connect" onClick={() => void signIn()}>
-            Sign in
+          <button className="icon-btn" onClick={() => void signIn()} aria-label="Sign in" title="Sign in to YouTube Music">
+            <CircleUserRound size={17} strokeWidth={1.75} />
           </button>
         )}
       </div>
@@ -90,14 +91,14 @@ export function Sidebar() {
   return (
     <nav className="sidebar panel">
       <div className="side-scroll">
-        <NavRow icon={<House size={17} />} label="Home" route={{ name: "home" }} active={r.name === "home"} />
-        <NavRow icon={<Compass size={17} />} label="Explore" route={{ name: "explore" }} active={r.name === "explore"} />
+        <NavRow icon={<House size={16} strokeWidth={1.75} />} label="Home" route={{ name: "home" }} active={r.name === "home"} />
+        <NavRow icon={<Compass size={16} strokeWidth={1.75} />} label="Explore" route={{ name: "explore" }} active={r.name === "explore"} />
         <div className="side-label">Your music</div>
-        <NavRow icon={<Heart size={17} />} label="Liked songs" route={{ name: "liked" }} active={r.name === "liked"} count={signedIn && liked ? liked : undefined} color="#ff453a" />
-        <NavRow icon={<ListMusic size={17} />} label="Playlists" route={{ name: "library", tab: "playlists" }} active={is("library", "playlists")} color="#ff9f0a" />
-        <NavRow icon={<Disc3 size={17} />} label="Albums" route={{ name: "library", tab: "albums" }} active={is("library", "albums")} color="#bf5af2" />
-        <NavRow icon={<UsersRound size={17} />} label="Artists" route={{ name: "library", tab: "artists" }} active={is("library", "artists")} color="#0a84ff" />
-        <NavRow icon={<Clock3 size={17} />} label="History" route={{ name: "history" }} active={r.name === "history"} color="#30d158" />
+        <NavRow icon={<Heart size={16} strokeWidth={1.75} />} label="Liked songs" route={{ name: "liked" }} active={r.name === "liked"} count={signedIn && liked ? liked : undefined} />
+        <NavRow icon={<ListMusic size={16} strokeWidth={1.75} />} label="Playlists" route={{ name: "library", tab: "playlists" }} active={is("library", "playlists")} />
+        <NavRow icon={<Disc3 size={16} strokeWidth={1.75} />} label="Albums" route={{ name: "library", tab: "albums" }} active={is("library", "albums")} />
+        <NavRow icon={<UsersRound size={16} strokeWidth={1.75} />} label="Artists" route={{ name: "library", tab: "artists" }} active={is("library", "artists")} />
+        <NavRow icon={<Clock3 size={16} strokeWidth={1.75} />} label="History" route={{ name: "history" }} active={r.name === "history"} />
         <div className="side-label with-action">
           <span>Playlists</span>
           {signedIn && (
@@ -128,9 +129,28 @@ export function Sidebar() {
           ))
         )}
       </div>
-      <button className="side-foot" onClick={() => nav({ name: "library" })}>
-        <Library size={15} /> Library
-      </button>
+      <SidebarFoot />
     </nav>
+  );
+}
+
+// Bottom of the sidebar, as in Ember Notes: MCP status and a settings button.
+function SidebarFoot() {
+  const [mcp, setMcp] = useState<{ running: boolean } | null>(null);
+  useEffect(() => {
+    void call("mcpInfo").then(setMcp);
+    return window.ember.on("mcp", setMcp);
+  }, []);
+  const on = !!mcp?.running;
+  return (
+    <div className="sidebar-foot">
+      <button className="ai-chip" onClick={() => appStore.set({ settings: "integrations" })} title="AI agents (MCP server)">
+        <span className={`dot ${on ? "live" : ""}`} />
+        {on ? "MCP on" : "MCP off"}
+      </button>
+      <button className="icon-btn" onClick={() => appStore.set({ settings: "account" })} aria-label="Settings" title="Settings">
+        <Gear size={15} strokeWidth={1.75} />
+      </button>
+    </div>
   );
 }

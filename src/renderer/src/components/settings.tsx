@@ -1,19 +1,19 @@
 // Settings window: account, playback, appearance, integrations, updates.
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleUserRound, Copy, Download, Palette, Plug, SlidersHorizontal, X, Check, RefreshCw } from "lucide-react";
+import { CircleUserRound, Copy, Download, Palette, Plug, SlidersHorizontal, X, RefreshCw, Moon, Sun, Monitor, Plus } from "lucide-react";
 import { call } from "../api";
 import { appStore, toast, PublicConfig } from "../store";
-import { ACCENTS, accentColor } from "../lib/theme";
+import { ACCENTS, accentColor, isLight } from "../lib/theme";
 import { signIn, refreshLibrary } from "../actions";
 import { Art, Switch, spring, Logo } from "./bits";
 
 const TABS = [
-  { id: "account", label: "Account", icon: <CircleUserRound size={16} /> },
-  { id: "playback", label: "Playback", icon: <SlidersHorizontal size={16} /> },
-  { id: "appearance", label: "Appearance", icon: <Palette size={16} /> },
-  { id: "integrations", label: "Integrations", icon: <Plug size={16} /> },
-  { id: "updates", label: "Updates", icon: <Download size={16} /> },
+  { id: "account", label: "Account", icon: <CircleUserRound size={20} strokeWidth={1.6} /> },
+  { id: "playback", label: "Playback", icon: <SlidersHorizontal size={20} strokeWidth={1.6} /> },
+  { id: "appearance", label: "Appearance", icon: <Palette size={20} strokeWidth={1.6} /> },
+  { id: "integrations", label: "Integrations", icon: <Plug size={20} strokeWidth={1.6} /> },
+  { id: "updates", label: "Updates", icon: <Download size={20} strokeWidth={1.6} /> },
 ];
 
 const set = (patch: Partial<PublicConfig>) => void call("setConfig", patch);
@@ -58,20 +58,22 @@ function SettingsBody({ tab }: { tab: string }) {
   if (!cfg) return null;
   return (
     <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={close}>
-      <motion.div className="settings modal-glass" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={spring} onMouseDown={(e) => e.stopPropagation()}>
-        <aside className="set-nav">
-          <h2>Settings</h2>
-          {TABS.map((t) => (
-            <button key={t.id} className={`nav-row ${tab === t.id ? "active" : ""}`} onClick={() => appStore.set({ settings: t.id })}>
-              <span className="nav-ic">{t.icon}</span>
-              <span className="nav-label">{t.label}</span>
-            </button>
-          ))}
-        </aside>
-        <section className="set-body">
-          <button className="icon-btn set-close" onClick={close} aria-label="Close settings">
-            <X size={17} />
+      <motion.div className="settings-win" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={spring} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="settings-head">
+          <button className="icon-btn settings-close" onClick={close} aria-label="Close settings" title="Close (Esc)">
+            <X size={16} />
           </button>
+          <h3>{TABS.find((t) => t.id === tab)?.label ?? "Settings"}</h3>
+          <div className="settings-tabs">
+            {TABS.map((t) => (
+              <button key={t.id} className={`settings-tab ${tab === t.id ? "on" : ""}`} onClick={() => appStore.set({ settings: t.id })}>
+                {t.icon}
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <section className="sheet-body">
           {tab === "account" && <AccountTab />}
           {tab === "playback" && <PlaybackTab cfg={cfg} />}
           {tab === "appearance" && <AppearanceTab cfg={cfg} />}
@@ -87,7 +89,6 @@ function AccountTab() {
   const a = appStore.use((s) => s.account);
   return (
     <>
-      <h3>Account</h3>
       <div className="account-card">
         {a.signedIn ? <Art src={a.photo} size={54} round /> : <div className="acc-logo"><Logo size={30} /></div>}
         <div className="acc-meta">
@@ -124,8 +125,7 @@ function AccountTab() {
 function PlaybackTab({ cfg }: { cfg: PublicConfig }) {
   const autoplay = appStore.use(() => cfg.autoplay);
   return (
-    <>
-      <h3>Playback</h3>
+    <div className="set-card">
       <Row title="Autoplay" text="When the queue ends, keep playing songs similar to the last one.">
         <Switch on={autoplay} onChange={(v) => (set({ autoplay: v }), void call("autoplay", v))} />
       </Row>
@@ -146,49 +146,58 @@ function PlaybackTab({ cfg }: { cfg: PublicConfig }) {
           onChange={(v) => set({ karaoke: { ...cfg.karaoke, fontScale: Number(v) } })}
         />
       </Row>
-    </>
+    </div>
   );
 }
 
 function AppearanceTab({ cfg }: { cfg: PublicConfig }) {
   const a = cfg.appearance;
-  const [custom, setCustom] = useState(a.accent.startsWith("#") ? a.accent : "#ff9f0a");
+  const light = isLight(a.theme);
+  const custom = a.accent.startsWith("#");
+  const themes: ["dark" | "light" | "system", string, React.ReactNode][] = [
+    ["dark", "Dark", <Moon key="m" size={14} />],
+    ["light", "Light", <Sun key="s" size={14} />],
+    ["system", "Auto", <Monitor key="a" size={14} />],
+  ];
   return (
     <>
-      <h3>Appearance</h3>
-      <Row title="Theme">
-        <Seg
-          value={a.theme}
-          options={[
-            { id: "dark", label: "Dark" },
-            { id: "light", label: "Light" },
-            { id: "system", label: "Auto" },
-          ]}
-          onChange={(v) => set({ appearance: { ...a, theme: v } })}
-        />
-      </Row>
-      <Row title="Accent color">
-        <div className="swatches">
-          {ACCENTS.map((c) => (
-            <button key={c.id} className={`swatch ${a.accent === c.id ? "on" : ""}`} style={{ background: c.dark }} title={c.name} aria-label={c.name} onClick={() => set({ appearance: { ...a, accent: c.id } })}>
-              {a.accent === c.id && <Check size={13} />}
+      <div className="set-card">
+        <h5>Theme</h5>
+        <div className="theme-cards">
+          {themes.map(([id, label, icon]) => (
+            <button key={id} className={`theme-card ${a.theme === id ? "on" : ""}`} onClick={() => set({ appearance: { ...a, theme: id } })}>
+              <span className={`theme-preview ${id}`}>
+                <i />
+                <i />
+                <b style={{ background: accentColor(a.accent, id === "light") }} />
+              </span>
+              <span className="theme-label">
+                {icon}
+                {label}
+              </span>
             </button>
           ))}
-          <label className={`swatch custom ${a.accent.startsWith("#") ? "on" : ""}`} title="Custom color" style={{ background: accentColor(custom, false) }}>
-            <input
-              type="color"
-              value={custom}
-              onChange={(e) => {
-                setCustom(e.target.value);
-                set({ appearance: { ...a, accent: e.target.value } });
-              }}
-            />
+        </div>
+        <p style={{ margin: "10px 0 0" }}>Auto follows Windows' light or dark setting.</p>
+      </div>
+      <div className="set-card">
+        <h5>Accent color</h5>
+        <div className="swatches">
+          {ACCENTS.map((c) => (
+            <button key={c.id} className={`swatch ${a.accent === c.id ? "on" : ""}`} style={{ background: light ? c.light : c.dark }} title={c.name} aria-label={c.name} onClick={() => set({ appearance: { ...a, accent: c.id } })} />
+          ))}
+          <label className={`swatch custom ${custom ? "on" : ""}`} title="Custom color" style={custom ? { background: a.accent } : undefined}>
+            {!custom && <Plus size={14} />}
+            <input type="color" value={custom ? a.accent : accentColor(a.accent, light)} onChange={(e) => set({ appearance: { ...a, accent: e.target.value } })} />
           </label>
         </div>
-      </Row>
-      <Row title="Glow follows the album" text="Tint the background light with the colors of the song's artwork.">
-        <Switch on={a.artGlow} onChange={(v) => set({ appearance: { ...a, artGlow: v } })} />
-      </Row>
+        <p style={{ margin: "10px 0 0" }}>Used for buttons, selection, icons and the background glow.</p>
+      </div>
+      <div className="set-card">
+        <Row title="Glow follows the album" text="Tint the background light with the colors of the song's artwork.">
+          <Switch on={a.artGlow} onChange={(v) => set({ appearance: { ...a, artGlow: v } })} />
+        </Row>
+      </div>
     </>
   );
 }
@@ -218,8 +227,7 @@ function IntegrationsTab({ cfg }: { cfg: PublicConfig }) {
   const dLabel: Record<string, string> = { off: "Off", connecting: "Connecting…", connected: "Showing on your profile", "no-discord": "Discord isn't running", "no-id": "Needs a valid application ID" };
   return (
     <>
-      <h3>Integrations</h3>
-      <div className="set-group">
+      <div className="set-card">
         <Row title="Discord status" text={<span className={`status ${discord === "connected" ? "ok" : discord === "off" ? "" : "warn"}`}>{dLabel[discord] ?? discord}</span>}>
           <Switch on={cfg.discord.enabled} onChange={(v) => set({ discord: { ...cfg.discord, enabled: v, clientId } })} />
         </Row>
@@ -241,7 +249,7 @@ function IntegrationsTab({ cfg }: { cfg: PublicConfig }) {
           </div>
         )}
       </div>
-      <div className="set-group">
+      <div className="set-card">
         <Row title="MCP server" text="Lets Claude and other AI agents search, play, queue and build playlists for you.">
           <Switch on={cfg.mcp.enabled} onChange={(v) => set({ mcp: { ...cfg.mcp, enabled: v } })} />
         </Row>
@@ -280,7 +288,6 @@ function UpdatesTab({ cfg }: { cfg: PublicConfig }) {
   };
   return (
     <>
-      <h3>Updates</h3>
       <div className="about">
         <Logo size={40} />
         <div>

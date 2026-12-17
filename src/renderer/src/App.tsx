@@ -16,6 +16,25 @@ import { RoutePage } from "./pages/pages";
 import { useCurrent } from "./lib/hooks";
 
 /** Wire main-process events into the stores. Shared by the main window and the mini player. */
+// Light on the glass follows the pointer, as in Ember Notes.
+function useSheen() {
+  useEffect(() => {
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        for (const el of document.querySelectorAll<HTMLElement>(".panel, .glass, .settings-win, .palette")) {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+          el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        }
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => (cancelAnimationFrame(raf), window.removeEventListener("pointermove", onMove));
+  }, []);
+}
+
 function useBridge() {
   useEffect(() => {
     void call("state").then((s) => {
@@ -181,6 +200,7 @@ function Main() {
 export function App() {
   useBridge();
   useShortcuts();
+  useSheen();
   const collapsed = appStore.use((s) => s.config?.sidebarCollapsed ?? false);
   const platform = appStore.use((s) => s.platform);
   useEffect(() => {
