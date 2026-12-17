@@ -13,7 +13,7 @@ import { icons } from "./icons.js";
 import type { PlayerState, Track } from "../core/types.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const TOP_BAR = 54;
+const TOP_BAR = 44;
 
 function releasesUrl(): string {
   try {
@@ -179,7 +179,7 @@ function createMain() {
     title: "Ember Music",
     titleBarStyle: "hidden",
     backgroundColor: f.bg,
-    ...(process.platform === "darwin" ? { trafficLightPosition: { x: 16, y: 18 } } : { titleBarOverlay: { color: "#00000000", symbolColor: f.symbols, height: TOP_BAR } }),
+    ...(process.platform === "darwin" ? { trafficLightPosition: { x: 16, y: 15 } } : { titleBarOverlay: { color: "#00000000", symbolColor: f.symbols, height: TOP_BAR } }),
     icon: path.join(here, "../../resources/icon.png"),
     webPreferences: { preload: path.join(here, "../preload/index.cjs"), sandbox: true, contextIsolation: true, backgroundThrottling: false },
   });
