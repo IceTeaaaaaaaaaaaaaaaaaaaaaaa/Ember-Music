@@ -11,6 +11,10 @@ export interface Appearance {
   accent: string;
   /** Tint the window glow with the playing album's colors. */
   artGlow: boolean;
+  /** Background scene id, or "auto" for the season. */
+  scene: string;
+  /** Glow strength: soft, normal, strong or max. */
+  glow: string;
 }
 
 export interface Config {
@@ -35,7 +39,7 @@ export interface Config {
 }
 
 const DEFAULTS: Config = {
-  appearance: { theme: "dark", accent: "orange", artGlow: true },
+  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong" },
   volume: 0.8,
   shuffle: false,
   repeat: "off",

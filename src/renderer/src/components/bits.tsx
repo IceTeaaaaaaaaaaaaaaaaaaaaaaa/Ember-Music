@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronRight, CircleAlert, Info, Music2 } from "lucide-react";
 import { appStore, MenuItem } from "../store";
+import { makeScene, resolveScene, SCENES, SceneId } from "../lib/scenes";
 
 export const spring = { type: "spring" as const, stiffness: 400, damping: 30 };
 export const glideSpring = { type: "spring" as const, stiffness: 520, damping: 40 };
@@ -24,19 +25,122 @@ export function Logo({ size = 20 }: { size?: number }) {
   );
 }
 
-/** Slow orange light drifting behind the glass; follows the album colors when there are some. */
+export const GLOW_LEVELS = [
+  { id: "soft", label: "Soft", value: 0.75 },
+  { id: "normal", label: "Normal", value: 1.1 },
+  { id: "strong", label: "Strong", value: 1.6 },
+  { id: "max", label: "Max", value: 2.2 },
+];
+
+/** The room behind the glass: drifting glow light plus the chosen animated scene. */
 export function Backdrop() {
   const colors = appStore.use((s) => s.artColors);
-  const artGlow = appStore.use((s) => s.config?.appearance.artGlow ?? true);
-  const c = artGlow && colors ? colors : null;
-  const style = c ? ({ "--g1": c[0].join(","), "--g2": c[1].join(","), "--g3": c[2].join(",") } as React.CSSProperties) : undefined;
+  const a = appStore.use((s) => s.config?.appearance);
+  const scene = resolveScene(a?.scene ?? "auto");
+  const info = SCENES.find((x) => x.id === scene);
+  const glow = GLOW_LEVELS.find((g) => g.id === (a?.glow ?? "strong"))?.value ?? 1.6;
+  const art = (a?.artGlow ?? true) && colors ? colors.map((c) => c.join(",")) : null;
+  const g = info?.glow ?? art;
+  const style = { "--glow": glow, ...(g ? { "--g1": g[0], "--g2": g[1], "--g3": g[2] } : {}) } as React.CSSProperties;
   return (
-    <div className={`backdrop ${c ? "tinted" : ""}`} style={style} aria-hidden>
+    <div className={`backdrop scene-${scene} ${g ? "tinted" : ""}`} style={style} aria-hidden>
       <div className="blob b1" />
       <div className="blob b2" />
       <div className="blob b3" />
+      {scene !== "glow" && <SceneCanvas key={scene} id={scene} />}
     </div>
   );
+}
+
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 37;
+};
+
+/** One canvas, one animation loop; pauses when the window is hidden, draws once for reduced motion. */
+export function SceneCanvas({ id, className = "scene", page: fixed, zoom = 1, maxFps = 60, live = true }: { id: SceneId; className?: string; page?: string; zoom?: number; maxFps?: number; live?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const route = appStore.use((s) => (s.nowPlaying ? "np" : JSON.stringify(s.history[s.at])));
+  const seedTarget = useRef(0);
+  seedTarget.current = hash(fixed ?? route);
+  useEffect(() => {
+    const cv = ref.current;
+    const make = makeScene[id];
+    if (!cv || !make) return;
+    const ctx = cv.getContext("2d")!;
+    const scene = make();
+    const still = !live || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const r = cv.getBoundingClientRect();
+      w = Math.max(1, r.width) / zoom;
+      h = Math.max(1, r.height) / zoom;
+      cv.width = Math.round(w * zoom * dpr);
+      cv.height = Math.round(h * zoom * dpr);
+      ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(cv);
+    const ptr = { x: 0.5, y: 0.4, tx: 0.5, ty: 0.4 };
+    const move = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect();
+      ptr.tx = (e.clientX - r.left) / r.width;
+      ptr.ty = (e.clientY - r.top) / r.height;
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    let seed = seedTarget.current;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    let accent = "255,159,10";
+    let light = false;
+    let styleAt = -1e9;
+    let floor = h;
+    const step = 1 / Math.min(maxFps, scene.fps ?? 60);
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      if (acc < step * 0.9 && !still) return;
+      const fdt = Math.min(0.1, acc);
+      acc = 0;
+      if (now - styleAt > 1000) {
+        styleAt = now;
+        accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").replace(/\s/g, "") || accent;
+        light = document.documentElement.classList.contains("light");
+        const pb = fixed === undefined ? document.querySelector(".player-bar") : null;
+        floor = pb ? Math.min(h, (pb.getBoundingClientRect().top - cv.getBoundingClientRect().top) / zoom) : h;
+      }
+      const k = 1 - Math.exp(-fdt * 3);
+      ptr.x += (ptr.tx - ptr.x) * k;
+      ptr.y += (ptr.ty - ptr.y) * k;
+      seed += (seedTarget.current - seed) * (1 - Math.exp(-fdt * 1.4));
+      ctx.clearRect(0, 0, w, h);
+      scene.draw({ ctx, w, h, t: now / 1000, dt: fdt, mx: ptr.x, my: ptr.y, px: ptr.x * 2 - 1, py: ptr.y * 2 - 1, seed, accent, light, floor, unit: 1 / zoom });
+      if (still) cancelAnimationFrame(raf);
+    };
+    raf = requestAnimationFrame(loop);
+    const vis = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+    };
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("pointermove", move);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [id, zoom, maxFps, live]);
+  return <motion.canvas ref={ref} className={className} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }} />;
 }
 
 export function Art({ src, size, round, className = "", alt = "" }: { src?: string; size?: number; round?: boolean; className?: string; alt?: string }) {

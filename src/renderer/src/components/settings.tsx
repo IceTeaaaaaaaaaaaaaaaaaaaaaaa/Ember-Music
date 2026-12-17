@@ -8,7 +8,8 @@ import { ACCENTS, accentColor, isLight } from "../lib/theme";
 import { signIn, refreshLibrary } from "../actions";
 import { EQ_BANDS, EQ_PRESETS } from "../lib/features";
 import { modKey } from "../lib/hooks";
-import { Art, Glide, Switch, spring, Logo } from "./bits";
+import { Art, Glide, Switch, spring, Logo, GLOW_LEVELS, SceneCanvas } from "./bits";
+import { SCENES, seasonFor } from "../lib/scenes";
 
 const TABS = [
   { id: "account", label: "Account", icon: <CircleUserRound size={20} strokeWidth={1.6} /> },
@@ -208,12 +209,47 @@ function AppearanceTab({ cfg }: { cfg: PublicConfig }) {
         </div>
         <p style={{ margin: "10px 0 0" }}>Used for buttons, selection, icons and the background glow.</p>
       </div>
+      <ScenePicker cfg={cfg} />
       <div className="set-card">
-        <Row title="Glow follows the album" text="Tint the background light with the colors of the song's artwork.">
+        <Row title="Glow strength" text="How bright the colored light behind the glass is.">
+          <Seg value={a.glow ?? "strong"} options={GLOW_LEVELS.map((g) => ({ id: g.id, label: g.label }))} onChange={(v) => set({ appearance: { ...a, glow: v } })} />
+        </Row>
+        <Row title="Glow follows the album" text="Tint the light with the colors of the song's artwork. Seasonal themes keep their own colors.">
           <Switch on={a.artGlow} onChange={(v) => set({ appearance: { ...a, artGlow: v } })} />
         </Row>
       </div>
     </>
+  );
+}
+
+function ScenePicker({ cfg }: { cfg: PublicConfig }) {
+  const a = cfg.appearance;
+  const cur = a.scene ?? "auto";
+  const now = seasonFor();
+  const [hover, setHover] = useState<string | null>(null);
+  const info = SCENES.find((s) => s.id === (hover ?? cur)) ?? SCENES[0];
+  return (
+    <div className="set-card">
+      <h5>Background</h5>
+      <div className="scene-grid">
+        {SCENES.map((s) => {
+          const shown = s.id === "auto" ? now : s.id;
+          const g = SCENES.find((x) => x.id === shown)?.glow;
+          return (
+            <button key={s.id} className={`scene-tile ${cur === s.id ? "on" : ""}`} onClick={() => set({ appearance: { ...a, scene: s.id } })} aria-pressed={cur === s.id} onPointerEnter={() => setHover(s.id)} onPointerLeave={() => setHover(null)}>
+              <span className="scene-prev" style={(g ? { "--g1": g[0], "--g2": g[1] } : {}) as React.CSSProperties}>
+                {shown !== "glow" && <SceneCanvas id={shown} className="scene-mini" page={s.id} zoom={0.3} maxFps={30} live={hover === s.id || cur === s.id} />}
+              </span>
+              <span className="scene-name">
+                {s.name}
+                {s.id === "auto" && <em>{SCENES.find((x) => x.id === now)?.name}</em>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p style={{ margin: "10px 0 0" }}>{info.text}</p>
+    </div>
   );
 }
 

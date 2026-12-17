@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bookmark, BookmarkCheck, Clock3, Compass, Ellipsis, Heart, Library as LibraryIcon, ListMusic, Play, Plus, Radio, Search as SearchIcon, Shuffle, UserRoundCheck, UserRoundPlus, WifiOff } from "lucide-react";
+import { Bookmark, BookmarkCheck, Clock3, Compass, Ellipsis, Heart, Library as LibraryIcon, ListMusic, Play, Plus, Radio, Search as SearchIcon, Shuffle, Sparkles, UserRoundCheck, UserRoundPlus, WifiOff } from "lucide-react";
 import type { Item, Page, Track } from "../../../core/types";
 import { call, errText } from "../api";
 import { appStore, nav, openMenu, replaceRoute, Route, toast } from "../store";
-import { useAsync } from "../lib/hooks";
-import { isTrack, itemMenu, newPlaylist, playItem, playlistOwnerMenu, playTracks, refreshLibrary, signIn, shareUrl } from "../actions";
+import { useAsync, useCurrent } from "../lib/hooks";
+import type { StatsSummary } from "../../../core/stats";
+import { needSignIn, playRadio, isTrack, itemMenu, newPlaylist, playItem, playlistOwnerMenu, playTracks, refreshLibrary, signIn, shareUrl } from "../actions";
 import { Art, Empty, Glide, Logo, Spinner } from "../components/bits";
 import { StatsPage } from "./stats";
 import { Card, ItemRow, Links, ShelfView, Skeleton, TrackList } from "../components/items";
@@ -29,6 +30,60 @@ function greeting() {
   return h < 5 ? "Late night listening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
+/** Revolut-style header: a label, one big number, a pill, and round quick actions. */
+function HomeHero({ name }: { name?: string }) {
+  const refresh = appStore.use((s) => s.refreshKey);
+  const { data } = useAsync<StatsSummary>(() => call("stats", 1), [refresh]);
+  const t = useCurrent();
+  const mins = Math.round(data?.minutes ?? 0);
+  const hrs = Math.floor(mins / 60);
+  const top = data?.topArtists[0]?.name;
+  const actions: { label: string; icon: React.ReactNode; run: () => void }[] = [
+    { label: "Shuffle likes", icon: <Shuffle size={22} />, run: () => (needSignIn() ? undefined : void call("playPlaylistId", "LM", "Liked songs", true)) },
+    { label: "Radio", icon: <Radio size={22} />, run: () => (t ? playRadio(t, `${t.title} radio`) : nav({ name: "explore" })) },
+    { label: "Library", icon: <LibraryIcon size={22} />, run: () => nav({ name: "library" }) },
+    { label: "Themes", icon: <Sparkles size={22} />, run: () => appStore.set({ settings: "appearance" }) },
+  ];
+  return (
+    <section className="home-hero">
+      <div className="hh-label">
+        {greeting()}
+        {name ? `, ${name.split(" ")[0]}` : ""}
+      </div>
+      <div className="hh-big">
+        {hrs > 0 ? (
+          <>
+            {hrs}
+            <small>h </small>
+            {mins % 60}
+            <small>m</small>
+          </>
+        ) : (
+          <>
+            {mins}
+            <small> min</small>
+          </>
+        )}
+      </div>
+      <div className="hh-sub">
+        listened today{data && data.plays > 0 ? ` · ${data.plays} ${data.plays === 1 ? "song" : "songs"}` : ""}
+        {top ? ` · mostly ${top}` : ""}
+      </div>
+      <button className="hh-pill" onClick={() => nav({ name: "stats" })}>
+        Your stats
+      </button>
+      <div className="hh-actions">
+        {actions.map((a) => (
+          <button key={a.label} className="hh-act" onClick={a.run}>
+            <span className="hh-ico">{a.icon}</span>
+            <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const refresh = appStore.use((s) => s.refreshKey);
   const signedIn = appStore.use((s) => s.account.signedIn);
@@ -51,9 +106,7 @@ export function HomePage() {
   };
   return (
     <div className="page">
-      <header className="page-head">
-        <h1>{greeting()}{name && signedIn ? `, ${name.split(" ")[0]}` : ""}</h1>
-      </header>
+      <HomeHero name={signedIn ? name : undefined} />
       {data?.chips && data.chips.length > 0 && (
         <div className="chips">
           {data.chips.slice(0, 12).map((c) => (

@@ -1,13 +1,14 @@
 // Ctrl+K: search YouTube Music and run commands from one box.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Compass, Heart, House, Library, ListMusic, Mic2, MicVocal, Moon, Pause, PictureInPicture2, Play, Repeat, Search, Settings2, Shuffle, SkipBack, SkipForward, Disc3, UserRound, ListPlus, Clock3, CornerDownLeft, BarChart3, Timer, TimerOff, SlidersVertical, Keyboard } from "lucide-react";
+import { Compass, Heart, House, Library, ListMusic, Mic2, MicVocal, Moon, Pause, PictureInPicture2, Play, Repeat, Search, Settings2, Shuffle, SkipBack, SkipForward, Disc3, UserRound, ListPlus, Clock3, CornerDownLeft, BarChart3, Timer, TimerOff, SlidersVertical, Keyboard, Sparkles } from "lucide-react";
 import type { Item, Page } from "../../../core/types";
 import { call } from "../api";
 import { appStore, nav, playerStore } from "../store";
 import { isTrack, newPlaylist, playItem, playRadio, artistLine } from "../actions";
 import { modKey } from "../lib/hooks";
 import { saveQueueAsPlaylist, setSleep } from "../lib/features";
+import { SCENES } from "../lib/scenes";
 import { Art, spring } from "./bits";
 
 interface Cmd {
@@ -47,6 +48,7 @@ function commands(): Cmd[] {
     ...[15, 30, 60].map((n) => ({ id: "sleep" + n, label: `Sleep timer: ${n} minutes`, icon: <Timer size={16} />, keywords: "stop pause night", run: () => setSleep(n) })),
     { id: "sleepend", label: "Sleep timer: end of this song", icon: <Timer size={16} />, keywords: "stop pause night", run: () => setSleep("end") },
     ...(playerStore.get().sleepAt || playerStore.get().sleepEnd ? [{ id: "sleepoff", label: "Turn off sleep timer", icon: <TimerOff size={16} />, run: () => setSleep(0) }] : []),
+    ...SCENES.map((sc) => ({ id: 'scene-' + sc.id, label: 'Theme: ' + sc.name, icon: <Sparkles size={16} />, keywords: 'background theme season ' + sc.text, run: () => { const c = appStore.get().config; if (c) void call('setConfig', { appearance: { ...c.appearance, scene: sc.id } }); } })),
     { id: "eq", label: "Equalizer", icon: <SlidersVertical size={16} />, keywords: "bass treble sound eq", run: () => appStore.set({ settings: "sound" }) },
     { id: "keys", label: "Keyboard shortcuts", icon: <Keyboard size={16} />, keywords: "keys hotkeys", run: () => appStore.set({ settings: "shortcuts" }) },
     {

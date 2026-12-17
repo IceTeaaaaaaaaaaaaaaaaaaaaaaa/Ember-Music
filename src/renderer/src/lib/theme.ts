@@ -25,6 +25,8 @@ export interface Appearance {
   theme: ThemeMode;
   accent: string; // an ACCENTS id or a #rrggbb custom color
   artGlow: boolean;
+  scene?: string;
+  glow?: string;
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];

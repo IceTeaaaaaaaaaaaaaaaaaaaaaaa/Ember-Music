@@ -80,7 +80,7 @@ export interface Toast {
 }
 
 export interface PublicConfig {
-  appearance: { theme: "dark" | "light" | "system"; accent: string; artGlow: boolean };
+  appearance: { theme: "dark" | "light" | "system"; accent: string; artGlow: boolean; scene: string; glow: string };
   volume: number;
   autoplay: boolean;
   trayOnClose: boolean;

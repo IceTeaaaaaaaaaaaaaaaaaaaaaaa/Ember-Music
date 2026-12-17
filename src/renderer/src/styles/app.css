@@ -4207,3 +4207,307 @@ html.light .seg .glide {
     height: 75vh;
   }
 }
+
+/* ====================================================================
+   Themes: stronger glow, animated scenes, Revolut-style surfaces
+   ==================================================================== */
+.backdrop {
+  --glow: 1.6;
+}
+.backdrop .blob {
+  opacity: var(--glow-strength);
+}
+.backdrop .b1 {
+  width: 1100px;
+  height: 1100px;
+  left: -340px;
+  top: 30%;
+  background: radial-gradient(circle, rgba(var(--g1), calc(0.2 * var(--glow))), rgba(var(--g1), calc(0.07 * var(--glow))) 40%, transparent 70%);
+}
+.backdrop .b2 {
+  /* the arc of light across the top, like a lit horizon */
+  width: 1300px;
+  height: 760px;
+  left: calc(50% - 650px);
+  right: auto;
+  top: -470px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(var(--g2), calc(0.3 * var(--glow))), rgba(var(--g2), calc(0.1 * var(--glow))) 45%, transparent 70%);
+  animation: drift-top 30s ease-in-out infinite alternate;
+}
+.backdrop .b3 {
+  width: 900px;
+  height: 900px;
+  right: 6%;
+  bottom: -420px;
+  background: radial-gradient(circle, rgba(var(--g3), calc(0.17 * var(--glow))), rgba(var(--g3), calc(0.05 * var(--glow))) 40%, transparent 70%);
+}
+.backdrop.tinted .blob {
+  opacity: var(--glow-strength);
+}
+@keyframes drift-top {
+  to {
+    transform: translate(90px, 30px) scale(1.08);
+  }
+}
+.backdrop .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+html.light .backdrop .scene {
+  opacity: 0.55;
+  filter: invert(1) hue-rotate(180deg);
+}
+html.light .backdrop.scene-contours .scene {
+  filter: none;
+  opacity: 1;
+}
+
+/* let the scene show through: thinner, clearer glass */
+html:not(.light) .content.panel {
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px) saturate(150%);
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+}
+html:not(.light) .sidebar.panel,
+html:not(.light) .side-panel.panel {
+  background: rgba(0, 0, 0, 0.42);
+}
+
+/* rounder, softer surfaces */
+:root {
+  --r-panel: 22px;
+}
+.chip {
+  border-radius: 999px;
+}
+.connect-card {
+  border-radius: 22px;
+}
+.player-bar.panel {
+  border-radius: 24px;
+}
+
+/* ---------------------------------------------------------------- home hero */
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 30px 0 30px;
+}
+.hh-label {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  opacity: 0.92;
+}
+.hh-big {
+  margin-top: 6px;
+  font-size: 78px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 48px rgba(var(--accent-rgb), 0.35);
+}
+.hh-big small {
+  font-size: 0.5em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.hh-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.hh-pill {
+  margin-top: 22px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(var(--fg), 0.16);
+  box-shadow: inset 0 1px 0 rgba(var(--fg), 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition:
+    background 0.15s,
+    transform 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hh-pill:hover {
+  background: rgba(var(--fg), 0.22);
+}
+.hh-pill:active {
+  transform: scale(0.95);
+}
+.hh-actions {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 30px;
+}
+.hh-act {
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+}
+.hh-ico {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(var(--fg), 0.15);
+  box-shadow: inset 0 1px 0 rgba(var(--fg), 0.14);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition:
+    background 0.15s,
+    transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hh-act:hover .hh-ico {
+  background: rgba(var(--fg), 0.22);
+  transform: translateY(-2px);
+}
+.hh-act:active .hh-ico {
+  transform: scale(0.9);
+}
+html.light .hh-big {
+  text-shadow: none;
+}
+
+/* ---------------------------------------------------------------- scene picker */
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.scene-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 5px;
+  border-radius: 15px;
+  text-align: left;
+  background: rgba(var(--fg), 0.04);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.07);
+  transition:
+    box-shadow 0.15s,
+    transform 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.scene-tile:hover {
+  transform: translateY(-2px);
+}
+.scene-tile.on {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 22px -6px rgba(var(--accent-rgb), 0.7);
+}
+.scene-prev {
+  position: relative;
+  height: 72px;
+  border-radius: 11px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(var(--g2), 0.55), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgba(var(--g1), 0.4), transparent 60%),
+    #000;
+}
+.scene-mini {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scene-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 4px 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.scene-name em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+@media (max-width: 720px) {
+  .home-hero {
+    padding: 22px 0 24px;
+  }
+  .hh-big {
+    font-size: 62px;
+  }
+  .hh-actions {
+    width: 100%;
+    gap: 0;
+    justify-content: space-around;
+  }
+  .hh-act {
+    width: 25%;
+    font-size: 13px;
+  }
+  .hh-ico {
+    width: 58px;
+    height: 58px;
+  }
+
+  /* Revolut-style floating tab bar */
+  .mobile-nav {
+    margin: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(30, 30, 33, 0.6);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+  html.light .mobile-nav {
+    background: rgba(255, 255, 255, 0.7);
+  }
+  .mn-tab {
+    border-radius: 999px;
+    padding: 8px 0 6px;
+    color: var(--text-2);
+  }
+  .mn-tab.on {
+    color: var(--text);
+  }
+  .mn-tab .glide {
+    inset: 0;
+    background: rgba(var(--fg), 0.14);
+  }
+  .player-bar.panel {
+    border-radius: 20px;
+  }
+  .scene-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* contour lines stay crisp: no blur on the content glass */
+.backdrop.scene-contours ~ .shell .content.panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.22);
+}
+html.light .backdrop.scene-contours ~ .shell .content.panel {
+  background: rgba(255, 255, 255, 0.55);
+}

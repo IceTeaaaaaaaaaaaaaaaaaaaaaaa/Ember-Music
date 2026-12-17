@@ -11,7 +11,7 @@ import { AndroidYT, YTBridge } from "./bridge";
 
 type Cfg = PublicConfig & { session?: SavedSession };
 const DEFAULTS: Cfg = {
-  appearance: { theme: "dark", accent: "orange", artGlow: true },
+  appearance: { theme: "dark", accent: "orange", artGlow: true, scene: "auto", glow: "strong" },
   volume: 1,
   shuffle: false,
   repeat: "off",
@@ -38,6 +38,7 @@ const load = <T>(key: string, fallback: T): T => {
 };
 let config: Cfg = load("ember.config", DEFAULTS);
 config.eq = { ...DEFAULTS.eq, ...config.eq };
+config.appearance = { ...DEFAULTS.appearance, ...config.appearance };
 const saveConfig = () => localStorage.setItem("ember.config", JSON.stringify(config));
 const publicConfig = (): PublicConfig => {
   const { session: _s, ...rest } = config;
