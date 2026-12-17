@@ -1,4 +1,4 @@
-# Builds Ember Music for Windows and macOS and publishes a GitHub Release when you push a version tag
+# Builds Ember Music for Windows and publishes a GitHub Release when you push a version tag
 # (npm run release). Installed copies of Ember Music find the new version there and update themselves.
 name: Release
 
@@ -17,7 +17,7 @@ jobs:
     steps:
       - run: |
           V="${TAG#v}"
-          NOTES="Windows: Ember-Music-Setup-$V.exe. Mac: the .dmg for your chip (arm64 = Apple silicon, x64 = Intel); the first time, right-click Ember Music and choose Open."
+          NOTES="Windows installer: Ember-Music-Setup-$V.exe. Installed copies update themselves."
           gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember Music $V" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -32,8 +32,6 @@ jobs:
         include:
           - os: windows-latest
             target: --win
-          - os: macos-14
-            target: --mac
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
