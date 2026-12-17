@@ -69,6 +69,8 @@ export interface Frame {
   px: number;
   py: number;
   seed: number; // eased page seed
+  /** The current page seed, not eased. */
+  page: number;
   accent: string; // "r,g,b"
   light: boolean;
   /** Where the ground is: the top of the player bar, so scenery stays in view. */
@@ -132,15 +134,27 @@ const scale = (w: number, h: number) => Math.min(1.6, Math.max(0.2, (w * h) / (1
 // ----------------------------------------------------------------- contours
 function contours(): Scene {
   const cell = 16;
-  let off = 0;
   const levels = 13;
+  // On a page change the old shape blends into the new one instead of sliding through the noise.
+  let cur = NaN;
+  let prev = 0;
+  let mix = 1;
+  const field = (x: number, y: number, off: number, t: number) =>
+    noise(x + off, y - off * 0.6 + t * 0.012) * 0.75 + noise(x * 2.3 - off, y * 2.3 + t * 0.02) * 0.3;
   return {
     fps: 30,
-    draw({ ctx, w, h, t, mx, my, seed, accent, light, unit }) {
+    draw({ ctx, w, h, t, dt, mx, my, page, accent, light, unit }) {
+      if (Number.isNaN(cur)) cur = page;
+      if (page !== cur) {
+        prev = cur;
+        cur = page;
+        mix = 0;
+      }
+      mix = Math.min(1, mix + dt / 1.3);
+      const e = mix * mix * (3 - 2 * mix);
       const cols = Math.ceil(w / cell) + 1;
       const rows = Math.ceil(h / cell) + 1;
       const v = new Float32Array(cols * rows);
-      off = seed * 7.3;
       const sx = 0.0016;
       const pxm = mx * w;
       const pym = my * h;
@@ -149,7 +163,8 @@ function contours(): Scene {
         for (let i = 0; i < cols; i++) {
           const x = i * cell;
           const y = j * cell;
-          let n = noise(x * sx + off, y * sx - off * 0.6 + t * 0.012) * 0.75 + noise(x * sx * 2.3 - off, y * sx * 2.3 + t * 0.02) * 0.3;
+          let n = field(x * sx, y * sx, cur * 7.3, t);
+          if (e < 1) n = field(x * sx, y * sx, prev * 7.3, t) * (1 - e) + n * e;
           const dx = x - pxm;
           const dy = y - pym;
           n += 0.32 * Math.exp(-(dx * dx + dy * dy) / r2); // the cursor lifts a hill under it

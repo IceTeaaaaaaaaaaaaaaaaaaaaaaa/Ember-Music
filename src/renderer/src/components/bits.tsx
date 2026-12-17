@@ -121,7 +121,7 @@ export function SceneCanvas({ id, className = "scene", page: fixed, zoom = 1, ma
       ptr.y += (ptr.ty - ptr.y) * k;
       seed += (seedTarget.current - seed) * (1 - Math.exp(-fdt * 1.4));
       ctx.clearRect(0, 0, w, h);
-      scene.draw({ ctx, w, h, t: now / 1000, dt: fdt, mx: ptr.x, my: ptr.y, px: ptr.x * 2 - 1, py: ptr.y * 2 - 1, seed, accent, light, floor, unit: 1 / zoom });
+      scene.draw({ ctx, w, h, t: now / 1000, dt: fdt, mx: ptr.x, my: ptr.y, px: ptr.x * 2 - 1, py: ptr.y * 2 - 1, seed, page: seedTarget.current, accent, light, floor, unit: 1 / zoom });
       if (still) cancelAnimationFrame(raf);
     };
     raf = requestAnimationFrame(loop);
