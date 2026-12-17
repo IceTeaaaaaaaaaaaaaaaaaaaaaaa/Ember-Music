@@ -1,0 +1,49 @@
+# Builds Ember Music for Windows and macOS and publishes a GitHub Release when you push a version tag
+# (npm run release). Installed copies of Ember Music find the new version there and update themselves.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  # Create the release once, up front. If the build jobs each create it, parallel uploads race
+  # and GitHub ends up with duplicate releases for the same tag.
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          V="${TAG#v}"
+          NOTES="Windows: Ember-Music-Setup-$V.exe. Mac: the .dmg for your chip (arm64 = Apple silicon, x64 = Intel); the first time, right-click Ember Music and choose Open."
+          gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember Music $V" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-14
+            target: --mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-vite build
+      - run: npx electron-builder ${{ matrix.target }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

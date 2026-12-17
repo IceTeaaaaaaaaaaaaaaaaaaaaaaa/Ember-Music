@@ -1,0 +1,222 @@
+import { useEffect, useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { X } from "lucide-react";
+import { call, on } from "./api";
+import { appStore, playerStore, timeStore, toast, back, forward, nav } from "./store";
+import { applyAppearance } from "./lib/theme";
+import { artColors } from "./lib/color";
+import { refreshLibrary } from "./actions";
+import { Backdrop, ContextMenu, Dialog, Toasts } from "./components/bits";
+import { Sidebar, TopBar } from "./components/chrome";
+import { MiniPlayer, PlayerBar, QueueList } from "./components/player";
+import { LyricsView, NowPlaying } from "./components/nowplaying";
+import { CommandPalette } from "./components/palette";
+import { Settings } from "./components/settings";
+import { RoutePage } from "./pages/pages";
+import { useCurrent } from "./lib/hooks";
+
+/** Wire main-process events into the stores. Shared by the main window and the mini player. */
+function useBridge() {
+  useEffect(() => {
+    void call("state").then((s) => {
+      playerStore.set(s);
+      timeStore.set({ position: s.position, duration: s.duration, playing: s.playing, buffering: s.buffering, ad: s.ad, at: performance.now() });
+    });
+    void call("config").then((c) => appStore.set({ config: c }));
+    void call("account").then((a) => appStore.set({ account: a }));
+    void call("version").then((v) => appStore.set({ version: v }));
+    void call("platform").then((p) => appStore.set({ platform: p }));
+    void call("updateStatus").then((u) => appStore.set({ update: u }));
+    const offs = [
+      on("player", (s) => {
+        playerStore.set(s);
+        timeStore.set({ position: s.position, duration: s.duration, playing: s.playing, buffering: s.buffering, ad: s.ad, at: performance.now() });
+      }),
+      on("time", (t) => timeStore.set({ ...t, at: performance.now() })),
+      on("config", (c) => appStore.set({ config: c })),
+      on("account", (a) => {
+        const was = appStore.get().account.signedIn;
+        appStore.set({ account: a });
+        if (a.signedIn) void refreshLibrary();
+        if (was !== a.signedIn) appStore.set((s) => ({ refreshKey: s.refreshKey + 1 }));
+      }),
+      on("update", (u) => {
+        appStore.set({ update: u });
+        if (u.state === "ready") toast(`Ember Music ${u.version} is ready`, "info", { label: "Restart", run: () => void call("installUpdate") });
+      }),
+      on("toast", (t) => toast(t.text, t.kind)),
+      on("fullscreen", (f) => appStore.set({ fullscreen: f })),
+    ];
+    return () => offs.forEach((f) => f());
+  }, []);
+
+  const cfg = appStore.use((s) => s.config);
+  useEffect(() => {
+    if (!cfg) return;
+    applyAppearance(cfg.appearance);
+    if (cfg.appearance.theme !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const f = () => applyAppearance(cfg.appearance);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [cfg]);
+
+  // Album colors for the glow.
+  const t = useCurrent();
+  useEffect(() => {
+    if (!t?.thumb) return appStore.set({ artColors: null });
+    let alive = true;
+    artColors(t.thumb)
+      .then((c) => alive && appStore.set({ artColors: c }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [t?.thumb]);
+}
+
+function useShortcuts() {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]");
+      const mod = e.ctrlKey || e.metaKey;
+      const s = appStore.get();
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        appStore.set({ palette: !s.palette, paletteQuery: "" });
+        return;
+      }
+      if (mod && e.key === ",") return void (e.preventDefault(), appStore.set({ settings: "account" }));
+      if (typing || s.palette || s.dialog || s.settings) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        void call("toggle");
+      } else if (mod && e.key === "ArrowRight") void call("next");
+      else if (mod && e.key === "ArrowLeft") void call("prev");
+      else if (e.altKey && e.key === "ArrowLeft") back();
+      else if (e.altKey && e.key === "ArrowRight") forward();
+      else if (!mod && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        const p = timeStore.get();
+        const tgt = Math.max(0, p.position + (e.key === "ArrowRight" ? 10 : -10));
+        timeStore.set({ position: tgt, at: performance.now() });
+        void call("seek", tgt);
+      } else if (mod && e.key.toLowerCase() === "l") void call("toggleLike").catch(() => toast("Sign in to YouTube Music to like songs", "info"));
+      else if (mod && e.shiftKey && e.key.toLowerCase() === "n") appStore.set({ nowPlaying: !s.nowPlaying, karaoke: false });
+      else if (mod && e.shiftKey && e.key.toLowerCase() === "m") void call("mini", true);
+      else if (mod && e.key.toLowerCase() === "f") (e.preventDefault(), appStore.set({ palette: true, paletteQuery: "" }));
+      else if (e.key === "ArrowUp" && mod) void call("volume", Math.min(1, playerStore.get().volume + 0.05));
+      else if (e.key === "ArrowDown" && mod) void call("volume", Math.max(0, playerStore.get().volume - 0.05));
+      else if (e.key === "Escape") {
+        if (s.karaoke) {
+          if (s.fullscreen) void call("fullscreen", false);
+          appStore.set({ karaoke: false });
+        } else if (s.nowPlaying) appStore.set({ nowPlaying: false });
+        else if (s.panel) appStore.set({ panel: null });
+      }
+    };
+    const mouse = (e: MouseEvent) => {
+      if (e.button === 3) back();
+      if (e.button === 4) forward();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("mouseup", mouse);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mouseup", mouse);
+    };
+  }, []);
+}
+
+function SidePanel() {
+  const panel = appStore.use((s) => s.panel);
+  const t = useCurrent();
+  return (
+    <AnimatePresence initial={false}>
+      {panel && (
+        <motion.aside className="side-panel panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 340, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ type: "spring", stiffness: 400, damping: 36 }}>
+          <div className="sp-inner">
+            <div className="sp-head">
+              <div className="sp-tabs">
+                <button className={`pill-tab ${panel === "queue" ? "on" : ""}`} onClick={() => appStore.set({ panel: "queue" })}>
+                  Up next
+                </button>
+                <button className={`pill-tab ${panel === "lyrics" ? "on" : ""}`} onClick={() => appStore.set({ panel: "lyrics" })}>
+                  Lyrics
+                </button>
+              </div>
+              <button className="icon-btn" onClick={() => appStore.set({ panel: null })} aria-label="Close panel">
+                <X size={16} />
+              </button>
+            </div>
+            {panel === "queue" ? <QueueList dense /> : <LyricsView track={t} variant="panel" />}
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function Main() {
+  const r = appStore.use((s) => s.history[s.at]);
+  const at = appStore.use((s) => s.at);
+  const scroller = useRef<HTMLDivElement>(null);
+  const scrolls = useRef(new Map<number, number>());
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTop = scrolls.current.get(at) ?? 0;
+    const save = () => scrolls.current.set(at, el.scrollTop);
+    el.addEventListener("scroll", save, { passive: true });
+    return () => el.removeEventListener("scroll", save);
+  }, [at]);
+  return (
+    <main className="content panel">
+      <div className="content-scroll" ref={scroller}>
+        <RoutePage r={r} key={at + JSON.stringify(r)} />
+      </div>
+    </main>
+  );
+}
+
+export function App() {
+  useBridge();
+  useShortcuts();
+  const collapsed = appStore.use((s) => s.config?.sidebarCollapsed ?? false);
+  const platform = appStore.use((s) => s.platform);
+  useEffect(() => {
+    document.documentElement.classList.add(`platform-${platform}`);
+  }, [platform]);
+  useEffect(() => {
+    if (appStore.get().account.signedIn) void refreshLibrary();
+  }, []);
+  return (
+    <>
+      <Backdrop />
+      <div className={`shell ${collapsed ? "collapsed" : ""}`}>
+        <TopBar />
+        <div className="workspace">
+          {!collapsed && <Sidebar />}
+          <Main />
+          <SidePanel />
+        </div>
+        <PlayerBar />
+        <NowPlaying />
+      </div>
+      <CommandPalette />
+      <Settings />
+      <Dialog />
+      <ContextMenu />
+      <Toasts />
+    </>
+  );
+}
+
+export function MiniApp() {
+  useBridge();
+  useEffect(() => {
+    document.documentElement.classList.add("mini-root");
+  }, []);
+  return <MiniPlayer />;
+}
+
+export { nav };
