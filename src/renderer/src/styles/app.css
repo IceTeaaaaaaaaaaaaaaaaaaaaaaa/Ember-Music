@@ -3475,3 +3475,16 @@ html.light .swatch.on {
 .set-card .swatches {
   justify-content: flex-start;
 }
+
+/* Dark mode on black: the window and the glass panels sit on pure black instead of dark gray. */
+html:not(.light) {
+  --bg: #000;
+  --bg-2: #000;
+  --side: rgba(0, 0, 0, 0.45);
+  --panel: rgba(0, 0, 0, 0.55);
+  --panel-solid: rgba(12, 12, 13, 0.72);
+  --settings-bg: rgba(8, 8, 9, 0.8);
+}
+html:not(.light) body {
+  background: #000;
+}
