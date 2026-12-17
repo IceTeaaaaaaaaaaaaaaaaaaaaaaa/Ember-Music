@@ -7,7 +7,7 @@ import { applyAppearance } from "./lib/theme";
 import { artColors } from "./lib/color";
 import { refreshLibrary } from "./actions";
 import { Backdrop, ContextMenu, Dialog, Glide, Toasts } from "./components/bits";
-import { Sidebar, TopBar } from "./components/chrome";
+import { MobileNav, Sidebar, TopBar } from "./components/chrome";
 import { MiniPlayer, PlayerBar, QueueList } from "./components/player";
 import { LyricsView, NowPlaying } from "./components/nowplaying";
 import { CommandPalette } from "./components/palette";
@@ -230,6 +230,7 @@ export function App() {
           <SidePanel />
         </div>
         <PlayerBar />
+        <MobileNav />
         <NowPlaying />
       </div>
       <CommandPalette />

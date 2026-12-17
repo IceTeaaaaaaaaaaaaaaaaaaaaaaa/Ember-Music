@@ -47,7 +47,7 @@ export function StatsPage() {
       {loading && !data ? (
         <Skeleton rows={2} />
       ) : !data || empty ? (
-        <Empty icon={<BarChart3 size={26} />} title="Nothing here yet" text="Play some music; your listening shows up here. It's kept on this computer only." />
+        <Empty icon={<BarChart3 size={26} />} title="Nothing here yet" text="Play some music; your listening shows up here. It's kept on this device only." />
       ) : (
         <>
           <div className="stat-tiles">
@@ -103,7 +103,7 @@ export function StatsPage() {
             </section>
           </div>
           <p className="stats-foot">
-            Counted on this computer only; a song counts as a play after 30 seconds.{" "}
+            Counted on this device only; a song counts as a play after 30 seconds.{" "}
             <button
               className="link"
               onClick={async () => {

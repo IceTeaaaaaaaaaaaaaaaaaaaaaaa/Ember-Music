@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// Version comes from the root package.json, like the desktop app.
+def pkg = new groovy.json.JsonSlurper().parse(file('../../../package.json'))
+def vparts = pkg.version.tokenize('.').collect { it.replaceAll(/\D.*/, '') as int }
+def vcode = vparts[0] * 10000 + vparts[1] * 100 + vparts[2]
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -13,8 +18,8 @@ android {
     defaultConfig {
         applicationId "com.iceteaaaa.embermusic"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode vcode
+        versionName pkg.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +27,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // One fixed key in the repo, so every build (local or CI) can update an installed copy.
+        ember {
+            storeFile file('../ember.keystore')
+            storePassword 'embermusic'
+            keyAlias 'ember'
+            keyPassword 'embermusic'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.ember
+        }
         release {
-            minifyEnabled true
+            signingConfig signingConfigs.ember
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -36,6 +54,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.media:media:1.7.1"
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

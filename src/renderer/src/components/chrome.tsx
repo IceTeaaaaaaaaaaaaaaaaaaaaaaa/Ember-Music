@@ -1,6 +1,6 @@
 // Top strip and sidebar.
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleUserRound, BarChart3, Clock3, Compass, Disc3, Heart, House, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings as Gear, Sun, UsersRound, ListMusic } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleUserRound, BarChart3, Clock3, Compass, Disc3, Heart, House, MicVocal, Moon, PanelLeft, PictureInPicture2, Plus, Search, Settings as Gear, Sun, UsersRound, ListMusic, Library } from "lucide-react";
 import { appStore, back, forward, nav, openMenu, Route } from "../store";
 import { call } from "../api";
 import { Art, Glide, Logo } from "./bits";
@@ -155,5 +155,28 @@ function SidebarFoot() {
         <Gear size={15} strokeWidth={1.75} />
       </button>
     </div>
+  );
+}
+
+/** Phone: the sidebar becomes a bar of five tabs at the bottom. */
+export function MobileNav() {
+  const r = appStore.use((s) => s.history[s.at]);
+  const tabs: { label: string; icon: React.ReactNode; route?: Route; active: boolean; run?: () => void }[] = [
+    { label: "Home", icon: <House size={21} strokeWidth={1.8} />, route: { name: "home" }, active: r.name === "home" },
+    { label: "Explore", icon: <Compass size={21} strokeWidth={1.8} />, route: { name: "explore" }, active: r.name === "explore" },
+    { label: "Search", icon: <Search size={21} strokeWidth={1.8} />, active: r.name === "search", run: () => appStore.set({ palette: true, paletteQuery: "" }) },
+    { label: "Library", icon: <Library size={21} strokeWidth={1.8} />, route: { name: "library" }, active: r.name === "library" || r.name === "liked" || r.name === "history" },
+    { label: "Stats", icon: <BarChart3 size={21} strokeWidth={1.8} />, route: { name: "stats" }, active: r.name === "stats" },
+  ];
+  return (
+    <nav className="mobile-nav">
+      {tabs.map((t) => (
+        <button key={t.label} className={`mn-tab ${t.active ? "on" : ""}`} onClick={() => (t.run ? t.run() : t.route && nav(t.route))}>
+          {t.active && <Glide id="mobile-nav" />}
+          {t.icon}
+          <span>{t.label}</span>
+        </button>
+      ))}
+    </nav>
   );
 }

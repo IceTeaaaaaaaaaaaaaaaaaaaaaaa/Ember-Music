@@ -16,7 +16,9 @@
     "dist:win": "electron-vite build && electron-builder --win --publish never",
     "release": "npm version patch && git push --follow-tags",
     "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs .e2e",
-    "dist:mac": "electron-vite build && electron-builder --mac --publish never"
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never",
+    "mobile:build": "vite build -c vite.mobile.config.ts && cap sync android",
+    "apk": "npm run mobile:build && cd mobile/android && gradlew assembleRelease"
   },
   "license": "MIT",
   "author": "Ember",
