@@ -207,7 +207,7 @@ export function App() {
   useBridge();
   useShortcuts();
   useSheen();
-  const collapsed = appStore.use((s) => s.config?.sidebarCollapsed ?? false);
+  const collapsed = false;
   const rain = appStore.use((s) => resolveScene(s.config?.appearance.scene ?? "auto") === "rain");
   const platform = appStore.use((s) => s.platform);
   useEffect(() => {
@@ -219,12 +219,19 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <Backdrop />
+      <svg className="lq-defs" width="0" height="0" aria-hidden>
+        <filter id="lq-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="7" result="n" />
+          <feGaussianBlur in="n" stdDeviation="2" result="s" />
+          <feDisplacementMap in="SourceGraphic" in2="s" scale="22" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <div className={`shell ${collapsed ? "collapsed" : ""}`}>
         <TopBar />
         <div className="workspace">
           <AnimatePresence initial={false}>
             {!collapsed && (
-              <motion.div className="sidebar-shell" initial={{ width: 0, marginRight: -10, opacity: 0 }} animate={{ width: 248, marginRight: 0, opacity: 1 }} exit={{ width: 0, marginRight: -10, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
+              <motion.div className="sidebar-shell" initial={{ width: 0, marginRight: -10, opacity: 0 }} animate={{ width: 220, marginRight: 0, opacity: 1 }} exit={{ width: 0, marginRight: -10, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
                 <Sidebar />
               </motion.div>
             )}

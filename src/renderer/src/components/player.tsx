@@ -174,7 +174,7 @@ export function PlayerBar() {
   const panel = appStore.use((s) => s.panel);
   const error = playerStore.use((s) => s.error);
   return (
-    <footer className="player-bar panel">
+    <footer className="player-bar panel liquid">
       <div className="pb-left">
         {t ? (
           <>

@@ -69,13 +69,13 @@ function HomeHero({ name }: { name?: string }) {
         listened today{data && data.plays > 0 ? ` · ${data.plays} ${data.plays === 1 ? "song" : "songs"}` : ""}
         {top ? ` · mostly ${top}` : ""}
       </div>
-      <button className="hh-pill" onClick={() => nav({ name: "stats" })}>
+      <button className="hh-pill liquid" onClick={() => nav({ name: "stats" })}>
         Your stats
       </button>
       <div className="hh-actions">
         {actions.map((a) => (
           <button key={a.label} className="hh-act" onClick={a.run}>
-            <span className="hh-ico">{a.icon}</span>
+            <span className="hh-ico liquid">{a.icon}</span>
             <span>{a.label}</span>
           </button>
         ))}
