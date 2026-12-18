@@ -1,0 +1,401 @@
+/* ====================================================================
+   Ember UI — one look for every Ember app (Music, Notes, Design, Launcher).
+   Loaded last in each app. The source of truth lives in Ember Music;
+   the others copy it with `npm run sync-ui`.
+
+   Flat liquid glass: the glass keeps its blur and a thin light rim, but
+   loses the bevels, inner glows, sheen and refraction, so surfaces read
+   as clean frosted sheets. Controls are modern and quiet: even radii,
+   flat fills, tinted accent selections, clear focus rings.
+   ==================================================================== */
+:root {
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-panel: 20px;
+  --ring: 0 0 0 2px rgba(var(--accent-rgb), 0.55);
+  --flat-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --flat-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --flat-drop: 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  --sel-bg: rgba(var(--accent-rgb), 0.16);
+  --sel-fg: var(--accent-text);
+}
+html.light {
+  --flat-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+  --flat-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --flat-drop: 0 12px 30px -16px rgba(0, 0, 0, 0.2);
+  --sel-bg: rgba(var(--accent-rgb), 0.14);
+  --sel-fg: var(--accent);
+}
+
+/* ---------------------------------------------------------------- liquid glass, flatter */
+.liquid,
+.lq {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--flat-rim), var(--flat-top), var(--flat-drop);
+}
+.liquid::after,
+.lq::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.06));
+}
+/* no refraction on the big glass any more: just a clean blur */
+.player-bar.liquid,
+.search-pill.liquid,
+.mobile-nav.liquid,
+.top-search.lq,
+.bottom-nav.lq {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+html.light .liquid,
+html.light .lq {
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: var(--flat-rim), var(--flat-top), var(--flat-drop);
+}
+html.light .liquid::after,
+html.light .lq::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.3));
+}
+
+/* real glass (lib/liquid.ts, glassy-liquid) draws its own body, rim and refraction:
+   the CSS glass above is only the fallback, so it steps aside once `gl-on` is set */
+:root {
+  --glass-appearance: dark;
+  --glass-accent: var(--accent);
+  --glass-font: var(--font);
+}
+html.light {
+  --glass-appearance: light;
+}
+.liquid.gl-on,
+.lq.gl-on {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--flat-drop) !important;
+}
+.liquid.gl-on::after,
+.lq.gl-on::after {
+  display: none;
+}
+
+/* glass parts that used gradients get flat fills */
+.nav-row .glide.liquid {
+  background: rgba(255, 255, 255, 0.09);
+}
+html:not(.light) .player-bar.panel.liquid,
+html.themed:not(.light) .player-bar.panel.liquid {
+  background: rgba(255, 255, 255, 0.07);
+}
+html.themed:not(.light) .hh-ico.liquid,
+html.themed:not(.light) .hh-pill.liquid,
+html:not(.light) .hh-ico.lq,
+html:not(.light) .hh-pill.lq {
+  background: rgba(var(--accent-rgb), 0.15);
+}
+.icon-btn.round.liquid:hover:not(:disabled),
+.glass-btn.lq:hover,
+.ai-chip.lq:hover,
+.ai-chip.liquid:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+html.light .nav-row .glide.liquid,
+html.light .icon-btn.round.liquid:hover:not(:disabled),
+html.light .glass-btn.lq:hover,
+html.light .ai-chip.lq:hover,
+html.light .ai-chip.liquid:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+/* the sidebar's bottom pill (MCP status), as in Notes */
+.ai-chip.liquid {
+  position: relative;
+  flex: 1;
+  justify-content: center;
+  height: 42px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .mobile-nav.liquid,
+  html.themed:not(.light) .mobile-nav.liquid,
+  .bottom-nav.lq {
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .mn-tab .glide.liquid,
+  .bn-pill.lq {
+    background: rgba(255, 255, 255, 0.11);
+  }
+}
+
+/* ---------------------------------------------------------------- panels and floating glass */
+.panel,
+html.themed:not(.light) .panel {
+  box-shadow: var(--flat-rim), 0 20px 50px -24px rgba(0, 0, 0, 0.6);
+}
+.glass,
+.modal-glass,
+html.themed:not(.light) .glass {
+  box-shadow: var(--flat-rim), 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+html.light .panel,
+html.light .glass,
+html.light .modal-glass,
+html.light .settings-win {
+  box-shadow: var(--flat-rim), 0 18px 44px -20px rgba(0, 0, 0, 0.18);
+}
+/* the top sheen made glass look domed; flat glass has none */
+.panel::before,
+.glass::before,
+.palette::before,
+.settings-win::before,
+html.light .panel::before,
+html.light .glass::before,
+html.light .palette::before,
+html.light .settings-win::before {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -20%), rgba(var(--accent-rgb), 0.05), transparent 45%);
+}
+
+/* ---------------------------------------------------------------- buttons */
+.btn,
+html.light .btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 550;
+  background: rgba(var(--fg), 0.08);
+  box-shadow: none;
+  transition:
+    background 0.14s,
+    color 0.14s,
+    transform 0.1s,
+    filter 0.14s;
+}
+.btn:hover:not(:disabled) {
+  background: rgba(var(--fg), 0.12);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn.primary,
+html.light .btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.btn.ghost,
+html.light .btn.ghost {
+  background: transparent;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(var(--fg), 0.07);
+}
+.btn.danger {
+  background: rgba(255, 69, 58, 0.14);
+  color: var(--red);
+}
+.btn.sm {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+}
+.btn.xs {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-xs);
+}
+.btn.lg {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--r-lg);
+  font-size: 14px;
+}
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+/* ---------------------------------------------------------------- fields */
+.input {
+  height: 36px;
+  border-radius: var(--r-md);
+  background: rgba(var(--fg), 0.06);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.06);
+  transition:
+    box-shadow 0.14s,
+    background 0.14s;
+}
+.input:hover {
+  background: rgba(var(--fg), 0.08);
+}
+.input:focus {
+  background: rgba(var(--fg), 0.06);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.8),
+    0 0 0 3px rgba(var(--accent-rgb), 0.18);
+}
+
+/* ---------------------------------------------------------------- chips, tabs, segmented */
+.chip {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(var(--fg), 0.06);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.05);
+  font-weight: 550;
+}
+.chip:hover {
+  background: rgba(var(--fg), 0.1);
+}
+.chip.on {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.3);
+}
+.pill-tab.on {
+  background: rgba(var(--fg), 0.1);
+}
+.seg {
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-md);
+  background: rgba(var(--fg), 0.06);
+}
+.seg button {
+  border-radius: 7px;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.seg button:hover:not(.on) {
+  color: var(--text);
+}
+.seg button.on {
+  background: rgba(var(--fg), 0.14);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+html.light .seg button.on {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------------------------------------------------------------- switch */
+.switch {
+  width: 40px;
+  height: 24px;
+  background: rgba(var(--fg), 0.14);
+  transition: background 0.2s;
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch .knob {
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------------------------------------------------------------- menus, palette, dialogs, toasts */
+.menu {
+  padding: 6px;
+  border-radius: var(--r-lg);
+}
+.menu-item {
+  border-radius: var(--r-sm);
+}
+.menu-item:hover:not(:disabled),
+.menu-item.active,
+.menu-item.open {
+  background: rgba(var(--fg), 0.08);
+}
+.menu-sep {
+  margin: 5px 10px;
+  background: rgba(var(--fg), 0.08);
+}
+.palette {
+  border-radius: var(--r-xl);
+}
+.pal-input {
+  border-bottom-color: rgba(var(--fg), 0.06);
+}
+.pal-row {
+  border-radius: var(--r-sm);
+}
+.pal-row.sel {
+  background: var(--sel-bg);
+  color: var(--text);
+}
+.pal-row.sel .pal-ic {
+  color: var(--accent);
+}
+.pal-row.sel .pal-hint,
+.pal-row.sel .faint,
+.pal-row.sel .pal-label.two small {
+  color: var(--text-3);
+}
+.dialog {
+  border-radius: var(--r-xl);
+}
+.settings-win {
+  border-radius: var(--r-xl);
+}
+.toast {
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------- cards */
+.card {
+  border-radius: var(--r-lg);
+}
+.card:hover,
+.card:focus-visible {
+  background: rgba(var(--fg), 0.05);
+  box-shadow: none;
+}
+.card-art .art {
+  border-radius: 12px;
+}
+.card-play {
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------------------------------------------------------------- focus and scrollbars */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.chip:focus-visible,
+.pill-tab:focus-visible,
+.seg button:focus-visible,
+.switch:focus-visible,
+.menu-item:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(var(--fg), 0.16) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--fg), 0.28) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
