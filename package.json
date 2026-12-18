@@ -1,7 +1,7 @@
 {
   "name": "ember-music",
   "productName": "Ember Music",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A calm, premium YouTube Music player: spinning vinyl, synced lyrics, karaoke and an MCP server.",
   "main": "out/main/index.js",
   "type": "module",
