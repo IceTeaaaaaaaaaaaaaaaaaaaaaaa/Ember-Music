@@ -12,6 +12,7 @@ import { startMcp, McpHandle } from "./mcp.js";
 import { Updater } from "./updater.js";
 import { icons } from "./icons.js";
 import type { PlayerState, Track } from "../core/types.js";
+import { appUserModelId, fixShortcuts } from "./winid";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TOP_BAR = 44;
@@ -28,7 +29,8 @@ function releasesUrl(): string {
 }
 
 app.setName("Ember Music");
-if (process.platform === "win32") app.setAppUserModelId("app.ember.music");
+const AUMID = appUserModelId("app.ember.music");
+if (process.platform === "win32") app.setAppUserModelId(AUMID);
 if (process.env.EMBER_MUSIC_DATA) app.setPath("userData", path.resolve(process.env.EMBER_MUSIC_DATA));
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // Media keys are handled by Ember (global shortcuts), not by the hidden YT Music page.
@@ -451,6 +453,7 @@ app.on("window-all-closed", () => {
 });
 
 app.whenReady().then(async () => {
+    fixShortcuts(AUMID);
   nativeTheme.themeSource = config.appearance.theme === "system" ? "system" : config.appearance.theme;
   yt.init();
   createMain();
