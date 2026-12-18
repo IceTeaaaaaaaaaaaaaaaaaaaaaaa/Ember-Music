@@ -760,7 +760,9 @@ kbd {
   gap: 18px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  padding: 2px 36px 8px;
+  /* room above and below so a card's hover frame (which pokes 8-10px past it) is not cut */
+  padding: 12px 36px 14px;
+  margin: -10px 0 -6px;
   scrollbar-width: none;
 }
 .carousel::-webkit-scrollbar {
@@ -1054,8 +1056,8 @@ kbd {
   grid-auto-columns: minmax(300px, 1fr);
   column-gap: 24px;
   overflow-x: auto;
-  margin: 0 -36px;
-  padding: 0 36px 6px;
+  margin: -6px -36px -4px;
+  padding: 6px 36px 10px;
   scrollbar-width: none;
 }
 .song-grid::-webkit-scrollbar {

@@ -140,6 +140,7 @@ html.themed:not(.light) .panel {
 }
 .glass,
 .modal-glass,
+.settings-win,
 html.themed:not(.light) .glass {
   box-shadow: var(--flat-rim), 0 24px 60px -20px rgba(0, 0, 0, 0.6);
 }
